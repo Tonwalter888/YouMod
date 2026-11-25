@@ -74,7 +74,15 @@ static void YouModRemoveShortsOverlayButton(_ASDisplayView *dpView) {
     if (INTFORVAL(CaptionTrack) != 0) [main performSelector:@selector(YouModAutoCaptions) withObject:nil afterDelay:0.5];
     if (INTFORVAL(ShortsAutoSpeedIndex) != 0) [main performSelector:@selector(YouModSetAutoSpeed) withObject:nil afterDelay:0.5];
 }
+// End of a Short: advance or pause instead of looping. maybeLoopPlayback is 20.x;
+// 21.x renamed it handleLoopBehavior.
 - (void)maybeLoopPlayback {
+    NSInteger action = INTFORVAL(ShortsActionIndex);
+    if (action == 1) [self reelContentViewRequestsAdvanceToNextVideo:nil];
+    else if (action == 2) [self reelContentViewRequestsPlayPauseToggle:nil];
+    else %orig;
+}
+- (void)handleLoopBehavior {
     NSInteger action = INTFORVAL(ShortsActionIndex);
     if (action == 1) [self reelContentViewRequestsAdvanceToNextVideo:nil];
     else if (action == 2) [self reelContentViewRequestsPlayPauseToggle:nil];

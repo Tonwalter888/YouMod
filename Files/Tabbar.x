@@ -363,6 +363,15 @@ static BOOL isTabSelected = NO;
     }
     %orig(renderer);
 }
+// 21.x form of the tap above.
+- (void)didTapItemWithIconOnlyItemRenderer:(id)renderer badgeNavigationCommand:(id)command interactionLoggingClientData:(id)clientData {
+    if ([[renderer pivotIdentifier] isEqualToString:kYMLibraryPivotIdentifier]) {
+        YTIPivotBarItemRenderer *item = [%c(YTIPivotBarItemRenderer) new];
+        item.pivotIdentifier = kYMLibraryPivotIdentifier;
+        if (YMShowLibraryForItem(self, item)) return;
+    }
+    %orig;
+}
 // Startup-tab support: the Download tab has no native browse destination, so present the
 // download library like a real tap when the saved Default Tab resolves to it.
 - (void)selectItemWithPivotIdentifier:(id)pivotIdentifier {

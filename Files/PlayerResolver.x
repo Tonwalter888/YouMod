@@ -391,13 +391,13 @@ static NSInteger gHookAttempts;
 static void YMInstallPlayerHooks(void) {
     YMEnsureState();
     BOOL init = YMInstallInstanceHook(@"YTPlayerService", @"init", (IMP)YMPlayerServiceInit, &gOrigServiceInit);
-    YMInstallInstanceHook(@"YTAccountScopedInnerTubeContextFactory",
+    YMInstallInstanceHook(@"YTAccountScopedInnerTubeContextFactoryImpl",
         @"contextWithPageID:isIncognitoActive:criticality:clickTrackingInfo:sendDeviceIdentifier:serviceType:",
         (IMP)YMContextShort, &gOrigContextShort);
-    YMInstallInstanceHook(@"YTAccountScopedInnerTubeContextFactory",
+    YMInstallInstanceHook(@"YTAccountScopedInnerTubeContextFactoryImpl",
         @"contextWithPageID:isIncognitoActive:criticality:clickTrackingInfo:sendDeviceIdentifier:clientScreenNonce:consistencyTokenJars:attestationResponseData:serviceType:",
         (IMP)YMContextMedium, &gOrigContextMedium);
-    YMInstallInstanceHook(@"YTAccountScopedInnerTubeContextFactory",
+    YMInstallInstanceHook(@"YTAccountScopedInnerTubeContextFactoryImpl",
         @"contextWithPageID:isIncognitoActive:criticality:clickTrackingInfo:sendDeviceIdentifier:clientScreenNonce:consistencyTokenJars:attestationResponseData:reauthProofToken:serviceType:isPrefetch:",
         (IMP)YMContextLong, &gOrigContextLong);
     BOOL service = YMInstallInstanceHook(@"YTPlayerService", @"makePlayerRequest:responseBlock:errorBlock:", (IMP)YMMakePlayerRequest, &gOrigMakePlayerRequest);

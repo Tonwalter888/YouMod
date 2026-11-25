@@ -911,12 +911,12 @@ static BOOL YMWatchTransitionIsFromShorts(YTWatchController *watchController) {
 // fullscreen.
 %hook YTInlineMutedPlaybackStateControllerImpl
 - (void)notifyDidDismissShortsPlayer { sYMSuppressAutoFullScreen = YES; %orig; }
-- (void)notifyWillInceptForVideoId:(id)videoID { sYMSuppressAutoFullScreen = NO; %orig; }
+- (void)notifyWillInceptForVideoID:(id)videoID { sYMSuppressAutoFullScreen = NO; %orig; }
 %end
 
 %hook YTInlineMutedPlaybackStateController
 - (void)notifyDidDismissShortsPlayer { sYMSuppressAutoFullScreen = YES; %orig; }
-- (void)notifyWillInceptForVideoId:(id)videoID { sYMSuppressAutoFullScreen = NO; %orig; }
+- (void)notifyWillInceptForVideoID:(id)videoID { sYMSuppressAutoFullScreen = NO; %orig; }
 %end
 
 // Disable Fullscreen Actions

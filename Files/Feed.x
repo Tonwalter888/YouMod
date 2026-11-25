@@ -38,6 +38,11 @@
 - (id)activeCache { return IS_ENABLED(HideSearchHis) ? nil : %orig; }
 %end
 
+// 21.45+: the class above became a protocol; this is the class.
+%hook YTPersonalizedSuggestionsCacheProviderImpl
+- (id)activeCache { return IS_ENABLED(HideSearchHis) ? nil : %orig; }
+%end
+
 // Hide related videos in the feed
 %hook YTWatchNextResultsViewController
 - (void)setVisibleSections:(NSInteger)sections {

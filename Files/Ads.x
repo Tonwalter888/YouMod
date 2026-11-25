@@ -230,6 +230,15 @@ NSMutableArray <YTIItemSectionRenderer *> *filteredArray(NSArray <YTIItemSection
 - (void)decorateContext:(id)context { %orig(nil); }
 %end
 
+// 21.45+: the two above became protocols; the classes are the Impls, with decorateContext:serviceType:.
+%hook YTAdsInnerTubeContextDecoratorImpl
+- (void)decorateContext:(id)context serviceType:(NSInteger)serviceType { %orig(nil, serviceType); }
+%end
+
+%hook YTAccountScopedAdsInnerTubeContextDecoratorImpl
+- (void)decorateContext:(id)context serviceType:(NSInteger)serviceType { %orig(nil, serviceType); }
+%end
+
 %hook YTLocalPlaybackController
 - (id)createAdsPlaybackCoordinator { return nil; }
 %end
