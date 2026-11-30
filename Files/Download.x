@@ -131,7 +131,7 @@ static void YouModSetBoolIvar(id obj, const char *name, BOOL value) {
     for (YouModMenuItem *item in items) {
         YTActionSheetAction *action;
         if (item.color) {
-            action = [%c(YTActionSheetAction) actionWithTitle:item.title iconImage:item.iconImage style:0 handler:^(__unused YTActionSheetAction *action) {
+            action = [%c(YTActionSheetAction) actionWithTitle:item.title titleColor:item.color iconImage:item.iconImage iconColor:item.color disableAutomaticButtonColor:YES accessibilityIdentifier:nil handler:^(__unused YTActionSheetAction *action) {
                 item.handler();
             }];
         } else if (item.subtitle == nil) {
