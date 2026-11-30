@@ -3,18 +3,20 @@
 @interface YouModMenuItem : NSObject
 @property (nonatomic, copy) NSString *title;
 @property (nonatomic, copy) NSString *subtitle;
+@property (nonatomic, strong) UIColor *color;
 @property (nonatomic, strong) UIImage *iconImage;
 @property (nonatomic, copy) void (^handler)(void);
-+ (instancetype)itemWithTitle:(NSString *)title subtitle:(NSString *)subtitle icon:(UIImage *)icon handler:(void (^)(void))handler;
++ (instancetype)itemWithTitle:(NSString *)title subtitle:(NSString *)subtitle icon:(UIImage *)icon color:(UIColor *)color handler:(void (^)(void))handler;
 @end
 
 @implementation YouModMenuItem
-+ (instancetype)itemWithTitle:(NSString *)title subtitle:(NSString *)subtitle icon:(UIImage *)icon handler:(void (^)(void))handler {
++ (instancetype)itemWithTitle:(NSString *)title subtitle:(NSString *)subtitle icon:(UIImage *)icon color:(UIColor *)color handler:(void (^)(void))handler {
     YouModMenuItem *item = [YouModMenuItem new];
     item.title = title;
     item.subtitle = subtitle;
     item.iconImage = icon;
     item.handler = handler;
+    item.color = color;
     return item;
 }
 @end
@@ -128,7 +130,11 @@ static void YouModSetBoolIvar(id obj, const char *name, BOOL value) {
     YouModSetBoolIvar(actionsIvar ? object_getIvar(sheet, actionsIvar) : nil, "_iosEnableBottomSheetPaddingFixEnabled", YES);
     for (YouModMenuItem *item in items) {
         YTActionSheetAction *action;
-        if (item.subtitle == nil) {
+        if (item.color) {
+            action = [%c(YTActionSheetAction) actionWithTitle:item.title iconImage:item.iconImage style:0 handler:^(__unused YTActionSheetAction *action) {
+                item.handler();
+            }];
+        } else if (item.subtitle == nil) {
             action = [%c(YTActionSheetAction) actionWithTitle:item.title iconImage:item.iconImage style:0 handler:^(__unused YTActionSheetAction *action) {
                 item.handler();
             }];
@@ -139,16 +145,10 @@ static void YouModSetBoolIvar(id obj, const char *name, BOOL value) {
         }
         [sheet addAction:action];
     }
-    if (player) {
-        [sheet addHeaderWithTitle:[self authorForPlayer:player] subtitle:[self titleForPlayer:player]];
-    }
-    if (sender) {
-        [sheet presentFromView:sender animated:YES completion:nil];
-    } else {
-        [sheet presentFromViewController:presenter animated:YES completion:nil];
-    }
+    if (player) [sheet addHeaderWithTitle:[self authorForPlayer:player] subtitle:[self titleForPlayer:player]];
+    if (sender) [sheet presentFromView:sender animated:YES completion:nil];
+    else [sheet presentFromViewController:presenter animated:YES completion:nil];
 }
-
 
 + (void)showThumbnailViewerForPlayer:(YTPlayerViewController *)player presenter:(UIViewController *)presenter {
     NSURL *thumbnailURL = [self thumbnailURLForPlayer:player];
@@ -233,16 +233,16 @@ static void YouModSetBoolIvar(id obj, const char *name, BOOL value) {
     NSString *all = [NSString stringWithFormat:@"%@ - %@\n%@", author, title, description];
 
     NSMutableArray *items = [NSMutableArray array];
-    [items addObject:[YouModMenuItem itemWithTitle:LOC(@"COPY_ALL_VID_INFO") subtitle:nil icon:[YMHelpers ytIconImage:250 useCustomColor:NO customColor:nil] handler:^{
+    [items addObject:[YouModMenuItem itemWithTitle:LOC(@"COPY_ALL_VID_INFO") subtitle:nil icon:[YMHelpers ytIconImage:250 useCustomColor:NO customColor:nil] color:nil handler:^{
         [self copyTextToPasteboard:all successKey:@"COPIED_VID_INFO"];
     }]];
-    [items addObject:[YouModMenuItem itemWithTitle:LOC(@"COPY_AUTHOR") subtitle:nil icon:[YMHelpers ytIconImage:250 useCustomColor:NO customColor:nil] handler:^{
+    [items addObject:[YouModMenuItem itemWithTitle:LOC(@"COPY_AUTHOR") subtitle:nil icon:[YMHelpers ytIconImage:250 useCustomColor:NO customColor:nil] color:nil handler:^{
         [self copyTextToPasteboard:author successKey:@"COPIED_AUTHOR"];
     }]];
-    [items addObject:[YouModMenuItem itemWithTitle:LOC(@"COPY_TITLE") subtitle:nil icon:[YMHelpers ytIconImage:250 useCustomColor:NO customColor:nil] handler:^{
+    [items addObject:[YouModMenuItem itemWithTitle:LOC(@"COPY_TITLE") subtitle:nil icon:[YMHelpers ytIconImage:250 useCustomColor:NO customColor:nil] color:nil handler:^{
         [self copyTextToPasteboard:title successKey:@"COPIED_TITLE"];
     }]];
-    [items addObject:[YouModMenuItem itemWithTitle:LOC(@"COPY_DESCRIPTION") subtitle:nil icon:[YMHelpers ytIconImage:250 useCustomColor:NO customColor:nil] handler:^{
+    [items addObject:[YouModMenuItem itemWithTitle:LOC(@"COPY_DESCRIPTION") subtitle:nil icon:[YMHelpers ytIconImage:250 useCustomColor:NO customColor:nil] color:nil handler:^{
         [self copyTextToPasteboard:description successKey:@"COPIED_DESCRIPTION"];
     }]];
 
@@ -252,13 +252,13 @@ static void YouModSetBoolIvar(id obj, const char *name, BOOL value) {
 + (void)showThumbnailSheetForPlayer:(YTPlayerViewController *)player presenter:(UIViewController *)presenter sender:(UIView *)sender {
     NSMutableArray *items = [NSMutableArray array];
 
-    [items addObject:[YouModMenuItem itemWithTitle:LOC(@"SAVE_THUMBNAIL") subtitle:nil icon:[YMHelpers ytIconImage:57 useCustomColor:NO customColor:nil] handler:^{
+    [items addObject:[YouModMenuItem itemWithTitle:LOC(@"SAVE_THUMBNAIL") subtitle:nil icon:[YMHelpers ytIconImage:57 useCustomColor:NO customColor:nil] color:nil handler:^{
         [self downloadThumbnailForPlayer:player presenter:presenter];
     }]];
-    [items addObject:[YouModMenuItem itemWithTitle:LOC(@"SHOW_THUMBNAIL") subtitle:nil icon:[YMHelpers ytIconImage:208 useCustomColor:NO customColor:nil] handler:^{
+    [items addObject:[YouModMenuItem itemWithTitle:LOC(@"SHOW_THUMBNAIL") subtitle:nil icon:[YMHelpers ytIconImage:208 useCustomColor:NO customColor:nil] color:nil handler:^{
         [self showThumbnailViewerForPlayer:player presenter:presenter];
     }]];
-    [items addObject:[YouModMenuItem itemWithTitle:LOC(@"COPY_THUMBNAIL") subtitle:nil icon:[YMHelpers ytIconImage:250 useCustomColor:NO customColor:nil] handler:^{
+    [items addObject:[YouModMenuItem itemWithTitle:LOC(@"COPY_THUMBNAIL") subtitle:nil icon:[YMHelpers ytIconImage:250 useCustomColor:NO customColor:nil] color:nil handler:^{
         [self copyThumbnailForPlayer:player presenter:presenter];
     }]];
 
@@ -275,24 +275,24 @@ static void YouModSetBoolIvar(id obj, const char *name, BOOL value) {
     YTSingleVideo *sgvid = sgvidcon.singleVideo;
 
     if (!sgvid.isLivePlayback) {
-        [items addObject:[YouModMenuItem itemWithTitle:LOC(@"DOWNLOAD_TO_PHOTOS") subtitle:nil icon:[YMHelpers ytIconImage:57 useCustomColor:NO customColor:nil] handler:^{
+        [items addObject:[YouModMenuItem itemWithTitle:LOC(@"DOWNLOAD_TO_PHOTOS") subtitle:nil icon:[YMHelpers ytIconImage:57 useCustomColor:NO customColor:nil] color:nil handler:^{
             [YMDownloadSheet presentForPlayer:player destination:YMDownloadDestinationPhotos isShorts:isShorts presenter:presenter];
         }]];
-        [items addObject:[YouModMenuItem itemWithTitle:LOC(@"DOWNLOAD_TO_FILES") subtitle:LOC(@"DOWNLOAD_TO_FILES_DESC") icon:[YMHelpers ytIconImage:isShorts ? 769 : 658 useCustomColor:NO customColor:nil] handler:^{
+        [items addObject:[YouModMenuItem itemWithTitle:LOC(@"DOWNLOAD_TO_FILES") subtitle:LOC(@"DOWNLOAD_TO_FILES_DESC") icon:[YMHelpers ytIconImage:isShorts ? 769 : 658 useCustomColor:NO customColor:nil] color:nil handler:^{
             [YMDownloadSheet presentForPlayer:player destination:YMDownloadDestinationFiles isShorts:isShorts presenter:presenter];
         }]];
         NSUInteger pending = YMDownloadQueueCount();
         NSString *queueTitle = LOC(@"DOWNLOAD_QUEUE");
         if ([queueTitle isEqualToString:@"DOWNLOAD_QUEUE"]) queueTitle = @"Download queue";
         if (pending > 0) queueTitle = [NSString stringWithFormat:@"%@ (%lu)", queueTitle, (unsigned long)pending];
-        [items addObject:[YouModMenuItem itemWithTitle:queueTitle subtitle:nil icon:[YMHelpers ytIconImage:185 useCustomColor:NO customColor:nil] handler:^{
+        [items addObject:[YouModMenuItem itemWithTitle:queueTitle subtitle:nil icon:[YMHelpers ytIconImage:185 useCustomColor:NO customColor:nil] color:nil handler:^{
             YMDownloadQueuePresent(presenter);
         }]];
     }
-    [items addObject:[YouModMenuItem itemWithTitle:LOC(@"DOWNLOAD_THUMBNAIL") subtitle:nil icon:[YMHelpers ytIconImage:367 useCustomColor:NO customColor:nil] handler:^{
+    [items addObject:[YouModMenuItem itemWithTitle:LOC(@"DOWNLOAD_THUMBNAIL") subtitle:nil icon:[YMHelpers ytIconImage:367 useCustomColor:NO customColor:nil] color:nil handler:^{
         [self showThumbnailSheetForPlayer:player presenter:presenter sender:sender];
     }]];
-    [items addObject:[YouModMenuItem itemWithTitle:LOC(@"COPY_VID_INFO") subtitle:nil icon:[YMHelpers ytIconImage:250 useCustomColor:NO customColor:nil] handler:^{
+    [items addObject:[YouModMenuItem itemWithTitle:LOC(@"COPY_VID_INFO") subtitle:nil icon:[YMHelpers ytIconImage:250 useCustomColor:NO customColor:nil] color:nil handler:^{
         [self showCopyVideoInfoSheetForPlayer:player presenter:presenter sender:sender];
     }]];
     [self presentMenuForPlayer:player items:items presenter:presenter sender:sender];
@@ -542,17 +542,17 @@ NSString *YouModGlobalAuthHeader = nil;
     NSString *commentText = [self extractCommentTextFromView:view isPost:NO];
 
     if (commentText && commentText.length > 0) {
-        [items addObject:[YouModMenuItem itemWithTitle:LOC(@"TRANSLATE_COMMENT") subtitle:nil icon:[YMHelpers ytIconImage:897 useCustomColor:NO customColor:nil] handler:^{
+        [items addObject:[YouModMenuItem itemWithTitle:LOC(@"TRANSLATE_COMMENT") subtitle:nil icon:[YMHelpers ytIconImage:897 useCustomColor:NO customColor:nil] color:nil handler:^{
             UIViewController *presenter = view._viewControllerForAncestor;
             [self showTranslationDialog:commentText presenter:presenter];
         }]];
 
-        [items addObject:[YouModMenuItem itemWithTitle:LOC(@"COPY_COMMENT_TEXT") subtitle:nil icon:[YMHelpers ytIconImage:243 useCustomColor:NO customColor:nil] handler:^{
+        [items addObject:[YouModMenuItem itemWithTitle:LOC(@"COPY_COMMENT_TEXT") subtitle:nil icon:[YMHelpers ytIconImage:243 useCustomColor:NO customColor:nil] color:nil handler:^{
             [self copyTextToPasteboard:commentText successKey:@"COPIED_TO_CLIPBOARD"];
         }]];
     }
 
-    [items addObject:[YouModMenuItem itemWithTitle:LOC(@"SAVE_COMMENT_IMAGE") subtitle:nil icon:[YMHelpers ytIconImage:367 useCustomColor:NO customColor:nil] handler:^{
+    [items addObject:[YouModMenuItem itemWithTitle:LOC(@"SAVE_COMMENT_IMAGE") subtitle:nil icon:[YMHelpers ytIconImage:367 useCustomColor:NO customColor:nil] color:nil handler:^{
         UIImage *image = [self renderImageFromView:view];
         if (image) {
             UIViewController *p = view._viewControllerForAncestor;
@@ -560,7 +560,7 @@ NSString *YouModGlobalAuthHeader = nil;
         }
     }]];
 
-    [items addObject:[YouModMenuItem itemWithTitle:LOC(@"COPY_COMMENT_IMAGE") subtitle:nil icon:[YMHelpers ytIconImage:208 useCustomColor:NO customColor:nil] handler:^{
+    [items addObject:[YouModMenuItem itemWithTitle:LOC(@"COPY_COMMENT_IMAGE") subtitle:nil icon:[YMHelpers ytIconImage:208 useCustomColor:NO customColor:nil] color:nil handler:^{
         UIImage *image = [self renderImageFromView:view];
         if (image) {
             [self copyImageToPasteboard:image successKey:@"COPIED_TO_CLIPBOARD"];
@@ -578,17 +578,17 @@ NSString *YouModGlobalAuthHeader = nil;
     NSString *postText = [self extractCommentTextFromView:view isPost:YES];
 
     if (postText && postText.length > 0) {
-        [items addObject:[YouModMenuItem itemWithTitle:LOC(@"TRANSLATE_POST") subtitle:nil icon:[YMHelpers ytIconImage:897 useCustomColor:NO customColor:nil] handler:^{
+        [items addObject:[YouModMenuItem itemWithTitle:LOC(@"TRANSLATE_POST") subtitle:nil icon:[YMHelpers ytIconImage:897 useCustomColor:NO customColor:nil] color:nil handler:^{
             UIViewController *presenter = view._viewControllerForAncestor;
             [self showTranslationDialog:postText presenter:presenter];
         }]];
 
-        [items addObject:[YouModMenuItem itemWithTitle:LOC(@"COPY_POST_TEXT") subtitle:nil icon:[YMHelpers ytIconImage:243 useCustomColor:NO customColor:nil] handler:^{
+        [items addObject:[YouModMenuItem itemWithTitle:LOC(@"COPY_POST_TEXT") subtitle:nil icon:[YMHelpers ytIconImage:243 useCustomColor:NO customColor:nil] color:nil handler:^{
             [self copyTextToPasteboard:postText successKey:@"COPIED_TO_CLIPBOARD"];
         }]];
     }
 
-    [items addObject:[YouModMenuItem itemWithTitle:LOC(@"SAVE_POST_IMAGE") subtitle:nil icon:[YMHelpers ytIconImage:367 useCustomColor:NO customColor:nil] handler:^{
+    [items addObject:[YouModMenuItem itemWithTitle:LOC(@"SAVE_POST_IMAGE") subtitle:nil icon:[YMHelpers ytIconImage:367 useCustomColor:NO customColor:nil] color:nil handler:^{
         UIImage *image = [self renderImageFromView:view];
         if (image) {
             UIViewController *p = view._viewControllerForAncestor;
@@ -596,7 +596,7 @@ NSString *YouModGlobalAuthHeader = nil;
         }
     }]];
 
-    [items addObject:[YouModMenuItem itemWithTitle:LOC(@"COPY_POST_IMAGE") subtitle:nil icon:[YMHelpers ytIconImage:208 useCustomColor:NO customColor:nil] handler:^{
+    [items addObject:[YouModMenuItem itemWithTitle:LOC(@"COPY_POST_IMAGE") subtitle:nil icon:[YMHelpers ytIconImage:208 useCustomColor:NO customColor:nil] color:nil handler:^{
         UIImage *image = [self renderImageFromView:view];
         if (image) {
             [self copyImageToPasteboard:image successKey:@"COPIED_TO_CLIPBOARD"];
