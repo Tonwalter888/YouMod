@@ -281,13 +281,11 @@ static void YouModSetBoolIvar(id obj, const char *name, BOOL value) {
         [items addObject:[YouModMenuItem itemWithTitle:LOC(@"DOWNLOAD_TO_FILES") subtitle:LOC(@"DOWNLOAD_TO_FILES_DESC") icon:[YMHelpers ytIconImage:isShorts ? 769 : 658 useCustomColor:NO customColor:nil] handler:^{
             [YMDownloadSheet presentForPlayer:player destination:YMDownloadDestinationFiles isShorts:isShorts presenter:presenter];
         }]];
-    }
-    if (!sgvid.isLivePlayback) {
         NSUInteger pending = YMDownloadQueueCount();
         NSString *queueTitle = LOC(@"DOWNLOAD_QUEUE");
         if ([queueTitle isEqualToString:@"DOWNLOAD_QUEUE"]) queueTitle = @"Download queue";
         if (pending > 0) queueTitle = [NSString stringWithFormat:@"%@ (%lu)", queueTitle, (unsigned long)pending];
-        [items addObject:[YouModMenuItem itemWithTitle:queueTitle subtitle:nil icon:[YMHelpers ytIconImage:658 useCustomColor:NO customColor:nil] handler:^{
+        [items addObject:[YouModMenuItem itemWithTitle:queueTitle subtitle:nil icon:[YMHelpers ytIconImage:185 useCustomColor:NO customColor:nil] handler:^{
             YMDownloadQueuePresent(presenter);
         }]];
     }
