@@ -421,6 +421,19 @@ jobs:
           fi
           cyan -i youtube.ipa -o YouMod_${{ env.YT_VERSION }}_v${{ env.YOUMOD_VERSION }}.ipa -uwef *.deb -n "${{ inputs.display_name }}" -b ${{ inputs.bundle_id }} $icon_arg
 
+      # The decrypted App Store IPA keeps the app's FairPlay files (SC_Info), and their Manifest.plist
+      # still lists the extensions that cyan -e removed. A fresh install accepts that, but installing
+      # over an existing copy fails ("Failed to unarchive journal entry data") and leaves a stuck
+      # update. The app is decrypted, so nothing uses these files.
+      - name: Remove App Store DRM leftovers (SC_Info)
+        run: |
+          ipa="YouMod_${{ env.YT_VERSION }}_v${{ env.YOUMOD_VERSION }}.ipa"
+          zip -d "$ipa" 'Payload/*.app/SC_Info/*' || [ $? -eq 12 ] # 12: nothing to remove
+          if unzip -Z1 "$ipa" | grep -qE '^Payload/[^/]+\.app/SC_Info/'; then
+            echo "::error::SC_Info is still in $ipa"
+            exit 1
+          fi
+
       - name: Create a Draft Release
         uses: softprops/action-gh-release@v3
         with:
