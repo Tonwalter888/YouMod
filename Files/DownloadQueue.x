@@ -13,7 +13,7 @@ static NSString * const kYMQueuePrefKey = @"YMDownloadQueueLastPreference";
 // A failed download is restarted from the beginning this many times before the row shows the error.
 static const int kYMQueueAutoRetries = 2;
 
-typedef NS_ENUM(NSInteger, YMQueueState) { YMQueueStateQueued, YMQueueStateRunning, YMQueueStateDone, YMQueueStateFailed };
+typedef NS_ENUM(NSInteger, YMQueueState) { YMQueueStateQueued, YMQueueStateRunning, YMQueueStateDone, YMQueueStateFailed, YMQueueStateCancelled };
 
 @interface YMQueueJob : NSObject
 @property (nonatomic, copy) NSString *videoID, *title, *channel, *error;
@@ -87,6 +87,7 @@ static NSURL *YMBestThumbnail(id playerData) {
 @property (nonatomic, assign) BOOL paused;
 @property (nonatomic, strong) YMQueueJob *running;
 + (instancetype)shared;
+- (BOOL)isPending:(NSString *)videoID;
 - (void)addJob:(YMQueueJob *)job;
 - (void)removeJob:(YMQueueJob *)job;
 - (void)retryJob:(YMQueueJob *)job;
@@ -104,28 +105,45 @@ static NSURL *YMBestThumbnail(id playerData) {
 
 - (void)changed { [[NSNotificationCenter defaultCenter] postNotificationName:kYMQueueChanged object:nil]; }
 
-- (void)addJob:(YMQueueJob *)job {
+// Waiting or downloading (finished and failed rows don't count).
+- (BOOL)isPending:(NSString *)videoID {
     for (YMQueueJob *j in self.jobs)
-        if ([j.videoID isEqualToString:job.videoID] && (j.state == YMQueueStateQueued || j.state == YMQueueStateRunning)) { return; } // already waiting
+        if ([j.videoID isEqualToString:videoID] && (j.state == YMQueueStateQueued || j.state == YMQueueStateRunning)) return YES;
+    return NO;
+}
+
+- (void)addJob:(YMQueueJob *)job {
+    if ([self isPending:job.videoID]) return;
+    // A new attempt takes the place of an earlier failed row.
+    [self.jobs filterUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(YMQueueJob *j, NSDictionary *b) {
+        return !((j.state == YMQueueStateFailed || j.state == YMQueueStateCancelled) && [j.videoID isEqualToString:job.videoID]);
+    }]];
     [self.jobs addObject:job];
     [self changed];
     [self pump];
 }
 
 - (void)removeJob:(YMQueueJob *)job {
-    if (job == self.running) [YMSABR cancelCurrent];   // finish handler clears `running`
+    BOOL wasRunning = job == self.running;
     [self.jobs removeObject:job];
+    if (wasRunning) {
+        // May still be preparing, with no download to report back, so free the slot here.
+        YMDownloadCancel();
+        [YMSABR useResolvedResponse:nil capture:nil];
+        self.running = nil;
+    }
     [self changed];
+    if (wasRunning) [self pump];
 }
 
 - (void)retryJob:(YMQueueJob *)job {
-    if (job.state != YMQueueStateFailed) return;
+    if (job.state != YMQueueStateFailed && job.state != YMQueueStateCancelled) return;
     job.state = YMQueueStateQueued; job.error = nil; job.progress = 0; job.autoRetries = 0;
     [self changed]; [self pump];
 }
 
 - (void)clearFinished {
-    NSIndexSet *idx = [self.jobs indexesOfObjectsPassingTest:^BOOL(YMQueueJob *j, NSUInteger i, BOOL *stop) { return j.state == YMQueueStateDone; }];
+    NSIndexSet *idx = [self.jobs indexesOfObjectsPassingTest:^BOOL(YMQueueJob *j, NSUInteger i, BOOL *stop) { return j.state == YMQueueStateDone || j.state == YMQueueStateCancelled; }];
     [self.jobs removeObjectsAtIndexes:idx];
     [self changed];
 }
@@ -213,7 +231,15 @@ static NSURL *YMBestThumbnail(id playerData) {
     }, ^(BOOL ok, NSString *err) {
         YMQueueJob *j = weakJob; if (!j) return;
         BOOL cancelled = [err isEqualToString:LOC(@"DOWNLOAD_CANCELLED")] || [err isEqualToString:@"cancelled"];
-        if (!ok && !cancelled && j.autoRetries < kYMQueueAutoRetries && [self.jobs containsObject:j]) {
+        if (cancelled) {
+            [YMSABR useResolvedResponse:nil capture:nil];
+            if (self.running == j) self.running = nil;
+            j.state = YMQueueStateCancelled; j.error = nil; j.progress = 0;
+            [self changed];
+            [self pump];
+            return;
+        }
+        if (!ok && j.autoRetries < kYMQueueAutoRetries && [self.jobs containsObject:j]) {
             // Same as tapping retry: resolve again and start over.
             j.autoRetries++;
             [YMPlayerResolver appendLog:[NSString stringWithFormat:@"queue: %@ failed (%@), automatic retry %d/%d", j.videoID, err, j.autoRetries, kYMQueueAutoRetries]];
@@ -238,6 +264,8 @@ void YMDownloadQueueAdd(NSString *videoID, NSString *title, NSString *channel, N
                         YMDownloadDestination destination, BOOL isShorts, NSDictionary *preference,
                         NSArray<YMFormat *> *audios, NSArray<YMCaptionTrack *> *captions, BOOL fromPlayer) {
     if (videoID.length == 0) return;
+    NSString *alreadyQueued = YMQLoc(@"QUEUE_ALREADY_ADDED", @"This video is already in the queue");
+    if ([[YMDownloadQueueManager shared] isPending:videoID]) { YouModSendToast(alreadyQueued); return; }
     YMQueueJob *job = [YMQueueJob new];
     job.videoID = videoID; job.title = title.length ? title : videoID; job.channel = channel;
     job.thumbnailURL = thumbnailURL; job.destination = destination; job.isShorts = isShorts;
@@ -253,8 +281,28 @@ void YMDownloadQueueAdd(NSString *videoID, NSString *title, NSString *channel, N
         [m addJob:job];
         if (waits) YouModSendSuccess(YMQLoc(@"QUEUE_ADDED", @"Added to download queue"));
     };
-    if (!fromPlayer) { add(); return; }
-    [YMSABR currentCapture:^(NSDictionary *capture) { job.capture = capture; add(); }];
+    // Already in the library: cancel, or delete the old file(s) and download again.
+    // Photos downloads can't be checked, only the library.
+    void (^confirm)(void) = ^{
+        NSString *tag = [NSString stringWithFormat:@"v [%@]", videoID];   // matched by the " [videoID]" suffix
+        NSArray<NSURL *> *existing = destination == YMDownloadDestinationFiles ? [YMDownloadHelpers existingDownloadsForFileName:tag] : @[];
+        if (existing.count == 0) { add(); return; }
+        YTAlertView *alert = [%c(YTAlertView) confirmationDialogWithAction:^{
+            // Queued from somewhere else while the prompt was up: keep the old file.
+            if ([[YMDownloadQueueManager shared] isPending:videoID]) { YouModSendToast(alreadyQueued); return; }
+            for (NSURL *url in existing) {
+                [[NSFileManager defaultManager] removeItemAtURL:url error:nil];
+                [YMLibraryHelpers deleteThumbnailsForFile:url];
+                [YMLibraryHelpers setMetadataForURL:url entry:nil];
+            }
+            add();
+        } actionTitle:LOC(@"DUPLICATE_DOWNLOAD_REPLACE") cancelTitle:LOC(@"CANCEL")];
+        alert.title = LOC(@"DUPLICATE_DOWNLOAD_TITLE");
+        alert.subtitle = LOC(@"DUPLICATE_DOWNLOAD_MESSAGE");
+        [alert show];
+    };
+    if (!fromPlayer) { confirm(); return; }
+    [YMSABR currentCapture:^(NSDictionary *capture) { job.capture = capture; confirm(); }];
 }
 
 NSUInteger YMDownloadQueueCount(void) {
@@ -365,6 +413,10 @@ static void YMQLoadThumbnail(NSString *videoID, void (^completion)(UIImage *imag
             status = YMQLoc(@"QUEUE_DONE", @"Done");
             icon = @"checkmark.circle.fill"; iconColor = UIColor.systemGreenColor;
             break;
+        case YMQueueStateCancelled:
+            status = YMQLoc(@"QUEUE_CANCELLED", @"Cancelled");
+            icon = @"arrow.clockwise.circle";
+            break;
         default:
             status = [NSString stringWithFormat:@"%@: %@", YMQLoc(@"QUEUE_FAILED", @"Failed"), j.error ?: @""];
             color = UIColor.systemRedColor;
@@ -409,7 +461,7 @@ static void YMQLoadThumbnail(NSString *videoID, void (^completion)(UIImage *imag
 - (void)refresh {
     YMDownloadQueueManager *m = [YMDownloadQueueManager shared];
     BOOL anyDone = NO;
-    for (YMQueueJob *j in m.jobs) if (j.state == YMQueueStateDone) { anyDone = YES; break; }
+    for (YMQueueJob *j in m.jobs) if (j.state == YMQueueStateDone || j.state == YMQueueStateCancelled) { anyDone = YES; break; }
     __weak typeof(self) weakSelf = self;
     UIAction *pause = [UIAction actionWithTitle:m.paused ? YMQLoc(@"QUEUE_RESUME", @"Resume") : YMQLoc(@"QUEUE_PAUSE", @"Pause")
                                           image:[UIImage systemImageNamed:m.paused ? @"play" : @"pause"] identifier:nil
@@ -472,7 +524,7 @@ static void YMQLoadThumbnail(NSString *videoID, void (^completion)(UIImage *imag
 - (void)tableView:(UITableView *)tv didSelectRowAtIndexPath:(NSIndexPath *)ip {
     [tv deselectRowAtIndexPath:ip animated:YES];
     YMQueueJob *job = [YMDownloadQueueManager shared].jobs[ip.row];
-    if (job.state != YMQueueStateFailed) return;
+    if (job.state != YMQueueStateFailed && job.state != YMQueueStateCancelled) return;
     if (job.error.length) UIPasteboard.generalPasteboard.string = [NSString stringWithFormat:@"%@\n\n%@", job.error, [YMPlayerResolver recentLog]];   // full text, the row truncates it
     [[YMDownloadQueueManager shared] retryJob:job];
 }

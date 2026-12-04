@@ -62,6 +62,16 @@ void YMToastRelayout(UIView *parent) {
                      animations:^{ [parent layoutIfNeeded]; } completion:nil];
 }
 
+void YMToastNoteHeight(UIView *toast) {
+    static const void *kHeightKey = &kHeightKey;
+    CGFloat height = toast.bounds.size.height;
+    CGFloat last = [objc_getAssociatedObject(toast, kHeightKey) doubleValue];
+    if (height <= 0 || fabs(height - last) < 0.5) return;
+    objc_setAssociatedObject(toast, kHeightKey, @(height), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    UIView *parent = toast.superview;
+    if (parent) dispatch_async(dispatch_get_main_queue(), ^{ YMToastRelayout(parent); });
+}
+
 void YMToastPresent(UIView *parent, UIView *toast, BOOL persistent, NSArray<NSLayoutConstraint *> *constraints) {
     if (!parent || !toast) return;
     NSMutableArray<UIView *> *list = YMToastList(parent);
@@ -291,6 +301,7 @@ static NSInteger YouModPillSequence = 0;
 
 - (void)layoutSubviews {
     [super layoutSubviews];
+    YMToastNoteHeight(self);
     // The info icon only has reserved space on button-less pills; hide it
     // whenever an action button is present.
     self.infoIconView.hidden = self.actionButton != nil || !self.showsInfoIcon;

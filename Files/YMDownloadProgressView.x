@@ -119,6 +119,11 @@ static BOOL gYMProgressUserHidden = NO;
     return view;
 }
 
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    YMToastNoteHeight(self);   // grows once the size/speed line appears
+}
+
 - (void)attachToParent:(UIView *)parentView {
     if (!parentView || self.superview || self.isDismissing) return;
     if ([UIApplication sharedApplication].applicationState != UIApplicationStateActive) return;

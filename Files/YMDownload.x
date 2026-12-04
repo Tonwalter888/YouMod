@@ -276,6 +276,7 @@ void YouModHandlePostDownloadImage(UIImage *image, UIViewController *presenter) 
     for (NSURL *url in temporaries) {
         [[NSFileManager defaultManager] removeItemAtURL:url error:nil];
     }
+    if ([message isEqualToString:@"cancelled"]) return;
     if (!gYMDownloadBusy) return;
     dispatch_async(dispatch_get_main_queue(), ^{
         gYMDownloadBusy = NO;
@@ -379,6 +380,17 @@ void YouModHandlePostDownloadImage(UIImage *image, UIViewController *presenter) 
 
 @end
 
+void YMDownloadCancel(void) {
+    if (!gYMDownloadBusy) return;
+    [YMSABR cancelCurrent];
+    YMDownloadNotifyFinished(NO, LOC(@"DOWNLOAD_CANCELLED"));
+    gYMDownloadBusy = NO;
+    gYMDownloadQuietFailure = NO;
+    [gYMDownloadProgressView dismiss];
+    gYMDownloadProgressView = nil;
+    YouModSendToast(LOC(@"DOWNLOAD_CANCELLED"));
+}
+
 void YMDownloadStart(YMFormat *video, NSArray<YMFormat *> *audioTracks, NSArray<YMCaptionTrack *> *captions,
                      NSString *fileName, YMDownloadDestination destination, NSURL *thumbnailURL, BOOL isShorts, UIViewController *presenter) {
     if (gYMDownloadBusy) {
@@ -436,13 +448,7 @@ void YMDownloadStart(YMFormat *video, NSArray<YMFormat *> *audioTracks, NSArray<
     NSString *msg = LOC(video ? @"DOWNLOADING_VIDEO" : @"DOWNLOADING_AUDIO");
     gYMDownloadProgressView = [YMDownloadProgressView showInView:sbGetNotificationParent()
                                                          message:msg
-                                                    cancelAction:^{
-                                                        [YMSABR cancelCurrent];
-                                                        YMDownloadNotifyFinished(NO, LOC(@"DOWNLOAD_CANCELLED"));
-                                                        gYMDownloadBusy = NO;
-                                                        gYMDownloadProgressView = nil;
-                                                        YouModSendError(LOC(@"DOWNLOAD_CANCELLED"));
-                                                    }];
+                                                    cancelAction:^{ YMDownloadCancel(); }];
     YMFormat *audio = audioTracks.firstObject;
     if (video) {
         [YMSABR downloadVideoItag:video.itag audioItag:audio.itag audioStream:audio.source progress:^(float fraction, unsigned long long bytes, BOOL isAudio) {

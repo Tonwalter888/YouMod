@@ -785,6 +785,7 @@
 "DOWNLOAD_QUEUE" = "Download queue";
 "ADD_TO_QUEUE" = "Add to download queue";
 "QUEUE_ADDED" = "Added to download queue";
+"QUEUE_ALREADY_ADDED" = "This video is already in the queue";
 "DOWNLOAD_PROGRESS_HIDDEN" = "Still downloading. See progress in the download queue.";
 "QUEUE_EMPTY" = "The queue is empty";
 "QUEUE_PAUSE" = "Pause";
@@ -799,6 +800,7 @@
 "QUEUE_WAITING" = "Waiting";
 "QUEUE_PAUSED" = "Paused";
 "QUEUE_DONE" = "Done";
+"QUEUE_CANCELLED" = "Cancelled";
 "QUEUE_FAILED" = "Failed";
 "QUEUE_TAP_RETRY" = "tap to retry";
 "QUEUE_NEED_PLAYBACK" = "Play any video once, then retry";

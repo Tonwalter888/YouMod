@@ -501,10 +501,12 @@ typedef NS_ENUM(NSInteger, YMDownloadSheetSection) {
         YouModSendError(LOC(@"NO_VID_AUDIO_STREAM_FOUND"));
         return;
     }
-    YMDownloadQueueAdd(self.videoID, self.videoTitle, self.channelTitle, self.thumbnailURL, self.destination, self.isShorts,
-                       YMDownloadQueuePreference(video, audios.firstObject, audioOnly || !video),
-                       audios, [self.selectedCaptions copy], YES);
-    [self dismissViewControllerAnimated:YES completion:nil];
+    NSDictionary *preference = YMDownloadQueuePreference(video, audios.firstObject, audioOnly || !video);
+    NSArray<YMCaptionTrack *> *captions = [self.selectedCaptions copy];
+    [self dismissViewControllerAnimated:YES completion:^{
+        YMDownloadQueueAdd(self.videoID, self.videoTitle, self.channelTitle, self.thumbnailURL, self.destination, self.isShorts,
+                           preference, audios, captions, YES);
+    }];
 }
 
 @end
