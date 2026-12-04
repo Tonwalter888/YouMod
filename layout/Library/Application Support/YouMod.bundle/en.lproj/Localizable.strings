@@ -563,6 +563,15 @@
 "REMOVE_PLAY_IN_NEXT_QUEUE_OPTION_DESC" = "Removes 'Play next in queue' option from the flyout menu.";
 "REMOVE_PLAY_IN_LAST_QUEUE_OPTION" = "Removes 'Play last in queue' option";
 "REMOVE_PLAY_IN_LAST_QUEUE_OPTION_DESC" = "Removes 'Play last in queue' option from the flyout menu.";
+"PLAY_QUEUE_WITHOUT_PREMIUM" = "Play queue without Premium";
+"PLAY_QUEUE_WITHOUT_PREMIUM_DESC" = "'Play next in queue' and 'Play last in queue' add videos to a YouMod queue that plays after the current video, instead of asking for Premium.";
+"PLAY_QUEUE" = "Queue";
+"PLAY_QUEUE_ADDED" = "Added to queue";
+"PLAY_QUEUE_PLAYING_NEXT" = "Playing next";
+"PLAY_QUEUE_CLEAR" = "Clear queue";
+"PLAY_QUEUE_VIDEOS" = "%lu videos";
+"PLAY_QUEUE_REMOVE" = "Remove";
+"PLAY_QUEUE_EMPTY" = "Nothing queued. Use \"Play next in queue\" or \"Play last in queue\" in a video's menu.";
 "REMOVE_DOWNLOAD_OPTION" = "Removes 'Download video' option";
 "REMOVE_DOWNLOAD_OPTION_DESC" = "Removes 'Download video' option from the flyout menu.";
 "REMOVE_WATCH_LATER_OPTION" = "Removes 'Save to Watch later' option";

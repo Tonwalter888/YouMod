@@ -289,6 +289,14 @@ static void YouModSetBoolIvar(id obj, const char *name, BOOL value) {
             YMDownloadQueuePresent(presenter);
         }]];
     }
+    if (IS_ENABLED(PlayQueueWithoutPremium)) {
+        NSString *playQueueTitle = LOC(@"PLAY_QUEUE");
+        if ([playQueueTitle isEqualToString:@"PLAY_QUEUE"]) playQueueTitle = @"Queue";
+        playQueueTitle = [NSString stringWithFormat:@"%@ (%lu)", playQueueTitle, (unsigned long)YMPlayQueueCount()];
+        [items addObject:[YouModMenuItem itemWithTitle:playQueueTitle subtitle:nil icon:[YMHelpers ytIconImage:251 useCustomColor:NO customColor:nil] color:nil handler:^{
+            YMPlayQueuePresent(presenter);
+        }]];
+    }
     [items addObject:[YouModMenuItem itemWithTitle:LOC(@"DOWNLOAD_THUMBNAIL") subtitle:nil icon:[YMHelpers ytIconImage:367 useCustomColor:NO customColor:nil] color:nil handler:^{
         [self showThumbnailSheetForPlayer:player presenter:presenter sender:sender];
     }]];

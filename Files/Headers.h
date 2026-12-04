@@ -471,6 +471,7 @@
 #define RemoveNotifyOption @"YouModRemoveNotifyOption"
 #define RemoveClearScreenOption @"YouModRemoveClearScreenOption"
 #define RemoveAddToLastQueueOption @"YouModRemoveAddToLastQueueOption"
+#define PlayQueueWithoutPremium @"YouModPlayQueueWithoutPremium"
 #define YouModVersion @"DEV"
 #define YouModCommit @"dev"
 // SponsorBlock
@@ -901,6 +902,8 @@ extern void YMDownloadQueueAdd(NSString *videoID, NSString *title, NSString *cha
 extern NSDictionary *YMDownloadQueuePreference(YMFormat *video, YMFormat *audio, BOOL audioOnly);
 extern NSUInteger YMDownloadQueueCount(void);
 extern void YMDownloadQueuePresent(UIViewController *presenter);
+extern NSUInteger YMPlayQueueCount(void);
+extern void YMPlayQueuePresent(UIViewController *presenter);
 
 extern NSString *YouModTitleForPlayer(YTPlayerViewController *player);
 extern NSString *YouModAuthorForPlayer(YTPlayerViewController *player);

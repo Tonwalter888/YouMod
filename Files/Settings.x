@@ -457,6 +457,7 @@ static NSArray<YMSettingsItem *> *YMPreferencesItems(void) {
             YMHeader(YMLOC(@"FLYOUT_MENU")),
             YMToggle(YMLOC(@"REMOVE_PLAY_IN_NEXT_QUEUE_OPTION"), YMLOC(@"REMOVE_PLAY_IN_NEXT_QUEUE_OPTION_DESC"), RemovePlayInNextQueueOption),
             YMToggle(YMLOC(@"REMOVE_PLAY_IN_LAST_QUEUE_OPTION"), YMLOC(@"REMOVE_PLAY_IN_LAST_QUEUE_OPTION_DESC"), RemoveAddToLastQueueOption),
+            YMToggle(YMLOC(@"PLAY_QUEUE_WITHOUT_PREMIUM"), YMLOC(@"PLAY_QUEUE_WITHOUT_PREMIUM_DESC"), PlayQueueWithoutPremium),
             YMToggle(YMLOC(@"REMOVE_DOWNLOAD_OPTION"), YMLOC(@"REMOVE_DOWNLOAD_OPTION_DESC"), RemoveDownloadOption),
             YMToggle(YMLOC(@"REMOVE_WATCH_LATER_OPTION"), YMLOC(@"REMOVE_WATCH_LATER_OPTION_DESC"), RemoveWatchLaterOption),
             YMToggle(YMLOC(@"REMOVE_SAVE_OPTION"), YMLOC(@"REMOVE_SAVE_OPTION_DESC"), RemoveSaveOption),
@@ -562,6 +563,7 @@ static NSArray<YMSettingsItem *> *YMPreferencesItems(void) {
         AddDownloadToShorts: @YES,
         SBButtonKey: @YES,
         DisableHints: @YES,
+        PlayQueueWithoutPremium: @YES,
         RewindSeconds: @10.0,
         ForwardSeconds: @10.0
     }];
