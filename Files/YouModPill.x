@@ -42,7 +42,6 @@ static void YMToastApplyPositions(UIView *parent) {
     NSArray<UIView *> *list = [YMToastList(parent) copy];
     CGFloat cursor = 12.0;
     for (NSInteger pass = 0; pass < 2; pass++) {
-        if (pass == 1) cursor = MAX(cursor, 60.0);   // plain toasts keep their old spot above the tab bar
         for (UIView *v in list) {   // oldest lowest
             BOOL persistent = [objc_getAssociatedObject(v, kYMToastPersistentKey) boolValue];
             if (persistent != (pass == 0)) continue;
@@ -84,7 +83,7 @@ void YMToastPresent(UIView *parent, UIView *toast, BOOL persistent, NSArray<NSLa
     objc_setAssociatedObject(toast, kYMToastPersistentKey, @(persistent), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     [parent addSubview:toast];
     [list addObject:toast];
-    NSLayoutConstraint *bottom = [toast.bottomAnchor constraintEqualToAnchor:parent.safeAreaLayoutGuide.bottomAnchor constant:persistent ? -12.0 : -60.0];
+    NSLayoutConstraint *bottom = [toast.bottomAnchor constraintEqualToAnchor:parent.safeAreaLayoutGuide.bottomAnchor constant:-12.0];
     objc_setAssociatedObject(toast, kYMToastBottomKey, bottom, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     [NSLayoutConstraint activateConstraints:[constraints arrayByAddingObject:bottom]];
 
