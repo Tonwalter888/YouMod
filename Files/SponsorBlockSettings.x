@@ -176,11 +176,12 @@ static NSString *SBSliderKeyForRow(NSInteger row) {
 - (void)updateSearchBarTheme {
     UISearchBar *sb = self.searchBar;
     if (!sb) return;
+    BOOL glassAvailable = YMHostBundleSupportsLiquidGlass();
     UIColor *bgColor = (self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark)
         ? [%c(YTColor) black3]
         : [UIColor systemBackgroundColor];
-    sb.backgroundColor = bgColor;
-    sb.barTintColor = bgColor;
+    sb.backgroundColor = glassAvailable ? UIColor.clearColor : bgColor;
+    sb.barTintColor = glassAvailable ? UIColor.clearColor : bgColor;
     if ([sb respondsToSelector:@selector(searchTextField)]) {
         UITextField *tf = sb.searchTextField;
         if (self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark) {
@@ -188,14 +189,21 @@ static NSString *SBSliderKeyForRow(NSInteger row) {
         } else {
             tf.textColor = [UIColor labelColor];
         }
-        // SB menu style: gray fill, the field rounding itself into a capsule by its own height — re-measured in viewDidLayoutSubviews (bounds are zero here).
-        tf.backgroundColor = [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *trait) {
-            return (trait.userInterfaceStyle == UIUserInterfaceStyleDark) ? [UIColor secondarySystemBackgroundColor] : [UIColor systemGray5Color];
-        }];
+        if (glassAvailable) {
+            // Keep the field clear so the system's flexible glass background shows through.
+            tf.backgroundColor = UIColor.clearColor;
+            YouModApplyLiquidGlassToView(tf, NO);
+        } else {
+            // Older hosts keep the existing adaptive gray fill.
+            tf.backgroundColor = [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *trait) {
+                return (trait.userInterfaceStyle == UIUserInterfaceStyleDark) ? [UIColor secondarySystemBackgroundColor] : [UIColor systemGray5Color];
+            }];
+        }
         tf.layer.masksToBounds = YES;
         tf.layer.borderWidth = 0.0;
         tf.layer.borderColor = nil;
         tf.layer.cornerRadius = CGRectGetHeight(tf.bounds) / 2.0;
+        tf.layer.cornerCurve = kCACornerCurveContinuous;
     }
 }
 
@@ -264,8 +272,12 @@ static NSString *SBSliderKeyForRow(NSInteger row) {
 
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
-    // Re-measure the search field's capsule radius at its real height (bounds are zero when styled in viewDidLoad).
-    [self updateSearchBarTheme];
+    // Re-measure the capsule radius once Auto Layout gives the field its real height.
+    UITextField *tf = self.searchBar.searchTextField;
+    if (tf) {
+        tf.layer.cornerRadius = CGRectGetHeight(tf.bounds) / 2.0;
+        tf.layer.cornerCurve = kCACornerCurveContinuous;
+    }
 }
 
 #pragma mark - UISearchBarDelegate

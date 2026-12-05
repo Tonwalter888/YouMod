@@ -593,6 +593,9 @@ typedef NS_ENUM(NSUInteger, GestureSection) {
 @interface YMLibraryViewController : UIViewController <UICollectionViewDataSource, UICollectionViewDelegate, UISearchBarDelegate>
 @property (nonatomic, strong) UICollectionView *collectionView;
 @property (nonatomic, strong) UISearchBar *searchBar;
+@property (nonatomic, strong) NSLayoutConstraint *searchBarTrailingToButtonsConstraint;
+@property (nonatomic, strong) NSLayoutConstraint *searchBarTrailingExpandedConstraint;
+@property (nonatomic, assign) BOOL isSearchBarExpanded;
 @property (nonatomic, strong) YTQTMButton *sortButton;
 @property (nonatomic, strong) YTQTMButton *queueButton;
 @property (nonatomic, strong) YTQTMButton *settingsButton;

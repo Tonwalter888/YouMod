@@ -789,6 +789,9 @@ static const CGFloat ymRefreshHiddenTravel = 72.0; // how far the bubble sits ab
     UILayoutGuide *headerContentGuide = [UILayoutGuide new];
     [topBar addLayoutGuide:headerContentGuide];
 
+    _searchBarTrailingToButtonsConstraint = [_searchBar.trailingAnchor constraintEqualToAnchor:_headerButtonStack.leadingAnchor constant:-6];
+    _searchBarTrailingExpandedConstraint = [_searchBar.trailingAnchor constraintEqualToAnchor:headerContentGuide.trailingAnchor constant:-14];
+
     _collectionView = [[UICollectionView alloc] initWithFrame:CGRectZero collectionViewLayout:[YMLibraryGridLayout new]];
     _collectionView.dataSource = self;
     _collectionView.delegate = self;
@@ -843,7 +846,7 @@ static const CGFloat ymRefreshHiddenTravel = 72.0; // how far the bubble sits ab
 
         [_searchBar.leadingAnchor constraintEqualToAnchor:headerContentGuide.leadingAnchor constant:14],
         [_searchBar.centerYAnchor constraintEqualToAnchor:headerContentGuide.topAnchor constant:26],
-        [_searchBar.trailingAnchor constraintEqualToAnchor:_headerButtonStack.leadingAnchor constant:-6],
+        _searchBarTrailingToButtonsConstraint,
 
         [_headerButtonStack.trailingAnchor constraintEqualToAnchor:headerContentGuide.trailingAnchor constant:-14],
         [_headerButtonStack.centerYAnchor constraintEqualToAnchor:headerContentGuide.topAnchor constant:26],
@@ -1010,7 +1013,12 @@ static const CGFloat ymRefreshHiddenTravel = 72.0; // how far the bubble sits ab
         button.layer.cornerRadius = 18;
         button.layer.cornerCurve = kCACornerCurveContinuous;
         button.clipsToBounds = YES;
-        button.backgroundColor = [self.selectedType isEqualToString:type] ? [UIColor.secondarySystemFillColor colorWithAlphaComponent:0.82] : UIColor.clearColor;
+        button.backgroundColor = [self.selectedType isEqualToString:type] ? [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *trait) {
+            UIColor *fill = trait.userInterfaceStyle == UIUserInterfaceStyleDark
+                ? [UIColor secondarySystemFillColor]
+                : [UIColor tertiarySystemFillColor];
+            return [fill colorWithAlphaComponent:0.82];
+        }] : UIColor.clearColor;
         [self.typeStackView addArrangedSubview:button];
     }];
 
@@ -1450,12 +1458,47 @@ static UIView *YMFindView(UIView *root, Class cls) {
     [searchBar resignFirstResponder];
 }
 
+- (void)setSearchBarExpanded:(BOOL)expanded animated:(BOOL)animated {
+    if (self.isSearchBarExpanded == expanded) return;
+    self.isSearchBarExpanded = expanded;
+
+    self.headerButtonStack.hidden = NO;
+    if (!expanded) self.headerButtonStack.alpha = 0.0;
+    self.headerButtonStack.userInteractionEnabled = NO;
+    self.searchBarTrailingToButtonsConstraint.active = !expanded;
+    self.searchBarTrailingExpandedConstraint.active = expanded;
+
+    void (^changes)(void) = ^{
+        self.headerButtonStack.alpha = expanded ? 0.0 : 1.0;
+        [self.view layoutIfNeeded];
+    };
+    if (animated) {
+        [UIView animateWithDuration:0.28
+                              delay:0
+                            options:UIViewAnimationOptionCurveEaseInOut | UIViewAnimationOptionBeginFromCurrentState
+                         animations:changes
+                         completion:^(__unused BOOL finished) {
+            if (expanded && self.isSearchBarExpanded) {
+                self.headerButtonStack.hidden = YES;
+            } else if (!expanded && !self.isSearchBarExpanded) {
+                self.headerButtonStack.userInteractionEnabled = YES;
+            }
+        }];
+    } else {
+        changes();
+        self.headerButtonStack.hidden = expanded;
+        self.headerButtonStack.userInteractionEnabled = !expanded;
+    }
+}
+
 - (void)searchBarTextDidBeginEditing:(UISearchBar *)searchBar {
     [searchBar setShowsCancelButton:YES animated:YES];
+    [self setSearchBarExpanded:YES animated:YES];
 }
 
 - (void)searchBarTextDidEndEditing:(UISearchBar *)searchBar {
     [searchBar setShowsCancelButton:NO animated:YES];
+    [self setSearchBarExpanded:NO animated:YES];
 }
 
 - (void)searchBarCancelButtonClicked:(UISearchBar *)searchBar {
