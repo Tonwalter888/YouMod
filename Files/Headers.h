@@ -730,7 +730,6 @@ typedef NS_ENUM(NSUInteger, GestureSection) {
 
 @interface NSArray (YouMod)
 - (void)removeObject:(id)object;
-- (void)addObject:(id)object;
 @end
 
 @interface UIView (YouMod)
