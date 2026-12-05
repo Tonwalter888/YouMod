@@ -11,7 +11,7 @@ BOOL YMHostBundleSupportsLiquidGlass(void) {
     dispatch_once(&onceToken, ^{
         NSString *platformVersion = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"DTPlatformVersion"];
         supported = platformVersion != nil &&
-                    [platformVersion compare:@"26.0" options:NSNumericSearch] != NSOrderedAscending && IS_ENABLED(LiquidGlass);
+                    [platformVersion compare:@"26.0" options:NSNumericSearch] != NSOrderedAscending;
     });
     return supported;
 }
@@ -104,27 +104,7 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
         view.layer.cornerRadius = YMGlassFallbackCornerRadius;
     }
     if ([view isKindOfClass:%c(YTChipCloudChipView)]) [view setValue:nil forKey:@"_touchFeedbackView"];
-    else if ([view isKindOfClass:%c(YTLightweightQTMButton)]) {
-        [view setValue:nil forKey:@"_touchFeedbackView"];
-        for (UIView *sub in view.subviews) {
-            if ([sub isKindOfClass:%c(YTTouchFeedbackView)]) {
-                [sub removeFromSuperview];
-                break;
-            }
-        }
-        for (UIGestureRecognizer *ges in view.gestureRecognizers) {
-            if ([ges isKindOfClass:%c(YTTouchFeedbackGestureRecognizer)]) {
-                @try {
-                    [[ges valueForKey:@"_controller"] setValue:nil forKey:@"_touchFeedbackView"];
-                } @catch (id ex) {}
-                break;
-            }
-        }
-        ((YTLightweightQTMButton *)view).flatButtonHasOpaqueBackground = NO;
-        @try {
-            ((YTLightweightQTMButton *)view).disableTouchResponse = YES;
-        } @catch (id ex2) {}
-    }
+    else if ([view isKindOfClass:%c(YTLightweightQTMButton)]) ((YTLightweightQTMButton *)view).touchFeedbackView = nil;
     if (glassHost) {
         if (wantsBackground && [view respondsToSelector:@selector(tuui_applyFlexibleClearGlassWithShadowBackground)]) [view tuui_applyFlexibleClearGlassWithShadowBackground];
         else if (!wantsBackground && [view respondsToSelector:@selector(tuui_applyFlexibleSmallGlassBackground)]) [view tuui_applyFlexibleSmallGlassBackground];
@@ -148,30 +128,26 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
     NSArray <YTQTMButton *> *buttons = %orig;
     YouModApplyLiquidGlassToView(self, YES);
     for (YTQTMButton *button in buttons) {
-        [button setValue:nil forKey:@"_touchFeedbackView"];
+        button.flatButtonHasOpaqueBackground = NO;
+        button.touchFeedbackView = nil;
         for (UIView *sub in button.subviews) {
             if ([sub isKindOfClass:%c(YTTouchFeedbackView)]) {
-                [sub removeFromSuperview];
+                sub.alpha = 0;
                 break;
             }
         }
-        for (UIGestureRecognizer *ges in button.gestureRecognizers) {
-            if ([ges isKindOfClass:%c(YTTouchFeedbackGestureRecognizer)]) {
-                @try {
-                    [[ges valueForKey:@"_controller"] setValue:nil forKey:@"_touchFeedbackView"];
-                } @catch (id ex) {}
-                break;
-            }
-        }
-        ((YTLightweightQTMButton *)button).flatButtonHasOpaqueBackground = NO;
-        @try {
-            ((YTLightweightQTMButton *)button).disableTouchResponse = YES;
-        } @catch (id ex2) {}
     }
     return buttons;
 }
 - (void)setLeadingPadding:(CGFloat)padding { %orig(0); }
 - (void)setTailingPadding:(CGFloat)padding { %orig(0); }
+%end
+
+%hook YTHomeTabPillView
+- (void)setBackgroundColor:(UIColor *)color {
+    YouModApplyLiquidGlassToView(self, NO);
+    %orig([UIColor clearColor]);
+}
 %end
 
 %hook YTSearchViewController
@@ -185,22 +161,28 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
 }
 %end
 
+%hook YTSearchBarView
+- (void)setBackgroundColor:(UIColor *)color {
+    YouModApplyLiquidGlassToView(self, YES);
+    %orig([UIColor clearColor]);
+}
+- (void)layoutSubviews {
+    %orig;
+    self.layer.cornerRadius = self.bounds.size.height / 2.0;
+}
+%end
+
 %hook YTEngagementPanelHeaderView
 - (void)didMoveToWindow {
     %orig;
-    if (self.informationButton != nil) YouModApplyLiquidGlassToView(self.informationButton, YES);
-    if (self.sortFilterMenuButton != nil) YouModApplyLiquidGlassToView(self.sortFilterMenuButton, YES);
-    if (self.closeButton != nil) YouModApplyLiquidGlassToView(self.closeButton, YES);
-    if (self.backButton != nil) YouModApplyLiquidGlassToView(self.backButton, YES);
-    if (self.actionButton != nil) YouModApplyLiquidGlassToView(self.actionButton, YES);
-    for (UIView *button in self.subviews) {
-        if ([button isKindOfClass:%c(YTQTMButton)]) {
-            YTIButtonRenderer *renderer = [button valueForKey:@"_buttonRenderer"];
-            if (renderer == nil) continue;
-            NSString *desc = [renderer description];
-            if ([desc containsString:@"FEcommunity_page"] || [desc containsString:@"live_chat_filter_mode_option.eml"]) YouModApplyLiquidGlassToView(button, YES);
-        }
-    }
+    for (UIView *sub in self.subviews) if ([sub isKindOfClass:%c(YTQTMButton)] && !sub.hidden) YouModApplyLiquidGlassToView(sub, YES);
+}
+%end
+
+%hook YTTouchFeedbackView
+- (void)setHidden:(BOOL)arg { 
+    if (self.superview && self.superview.accessibilityIdentifier && [self.superview.accessibilityIdentifier isEqualToString:@"id.search.cleartext.button"]) self.alpha = 0;
+    %orig;
 }
 %end
 
@@ -258,5 +240,5 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
         LiquidGlass: @YES
     }];
     %init;
-    if (YMHostBundleSupportsLiquidGlass()) %init(Glass);
+    if (YMHostBundleSupportsLiquidGlass() && IS_ENABLED(LiquidGlass)) %init(Glass);
 }

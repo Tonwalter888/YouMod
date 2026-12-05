@@ -237,6 +237,7 @@
 #import "Headers/YTISectionListMutationOperations.h"
 #import "Headers/YTTabTitlesView.h"
 #import "Headers/YTTabsView.h"
+#import "Headers/YTHomeTabPillView.h"
 #import <AVFoundation/AVFoundation.h>
 #import <AVKit/AVKit.h>
 #import <CoreMedia/CoreMedia.h>
@@ -729,6 +730,7 @@ typedef NS_ENUM(NSUInteger, GestureSection) {
 
 @interface NSArray (YouMod)
 - (void)removeObject:(id)object;
+- (void)addObject:(id)object;
 @end
 
 @interface UIView (YouMod)

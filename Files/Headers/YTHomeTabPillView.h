@@ -1,0 +1,2 @@
+@interface YTHomeTabPillView : UIView
+@end

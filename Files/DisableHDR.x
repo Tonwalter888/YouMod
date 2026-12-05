@@ -14,7 +14,18 @@ static NSArray <MLFormat *> *filteredFormats(NSArray <MLFormat *> *formats) {
 %end
 
 %hook MLABRPolicy
-- (void)setFormats:(NSArray <MLFormat *> *)formats { %orig(filteredFormats(formats)); }
+- (void)setFormats:(NSArray *)formats { %orig(filteredFormats(formats)); }
+%end
+
+%hook HAMDefaultABRPolicy
+- (NSArray *)getSelectableFormatDataAndReturnError:(NSError **)error {
+    [self setValue:@(NO) forKey:@"_postponePreferredFormatFiltering"];
+    return filteredFormats(%orig);
+}
+- (void)setFormats:(NSArray *)formats {
+    [self setValue:@(YES) forKey:@"_postponePreferredFormatFiltering"];
+    %orig(filteredFormats(formats));
+}
 %end
 
 %hook YTHotConfig
