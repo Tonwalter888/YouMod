@@ -1,46 +1,20 @@
 #import "Headers.h"
 
-// Disables HDR — ported from YTUHD's Filter.x (https://github.com/Tonwalter888/YTUHD).
-// Filters HDR variants out of every format list feeding ABR and the HLS stream
-// selector, so playback and the quality menu only see SDR formats.
-
-NSArray <MLFormat *> *filteredAlot(NSArray <MLFormat *> *sth) {
+static NSArray <MLFormat *> *filteredFormats(NSArray <MLFormat *> *formats) {
     NSPredicate *predicate = [NSPredicate predicateWithBlock:^BOOL(MLFormat *format, NSDictionary *bindings) {
         if (![format isKindOfClass:%c(MLFormat)]) return YES;
-        NSString *qualityLabel = [format qualityLabel];
-        BOOL isHDR = [qualityLabel containsString:@"HDR"];
-        if (IS_ENABLED(DisablesHDR)) {
-            return !isHDR;
-        }
-        return YES;
+        return ![format.qualityLabel hasSuffix:@" HDR"];
     }];
-    return [sth filteredArrayUsingPredicate:predicate];
+    return [formats filteredArrayUsingPredicate:predicate];
 }
+
+%hook YTIHamplayerServerABRConfig
+%new(B@:)
+- (BOOL)skipFilterPreferredVideoFormats { return NO; }
+%end
 
 %hook MLABRPolicy
-- (void)setFormats:(NSArray *)formats { %orig(filteredAlot(formats)); }
-%end
-
-%hook HAMDefaultABRPolicy
-- (NSArray *)filterFormats:(NSArray *)formats { return filteredAlot(%orig); }
-- (id)getSelectableFormatDataAndReturnError:(NSError **)error {
-    [self setValue:@(NO) forKey:@"_postponePreferredFormatFiltering"];
-    return filteredAlot(%orig);
-}
-- (void)setFormats:(NSArray *)formats {
-    [self setValue:@(YES) forKey:@"_postponePreferredFormatFiltering"];
-    %orig(filteredAlot(formats));
-}
-%end
-
-%hook MLHLSStreamSelector
-- (void)didLoadHLSMasterPlaylist:(id)arg1 {
-    %orig;
-    // MLHLSRemotePlaylist : MLRemoteStream : MLFormat, so filteredAlot applies.
-    MLHLSMasterPlaylist *playlist = [self valueForKey:@"_completeMasterPlaylist"];
-    NSArray *remotePlaylists = [playlist remotePlaylists];
-    [[self delegate] streamSelectorHasSelectableVideoFormats:filteredAlot(remotePlaylists)];
-}
+- (void)setFormats:(NSArray <MLFormat *> *)formats { %orig(filteredFormats(formats)); }
 %end
 
 %hook YTHotConfig

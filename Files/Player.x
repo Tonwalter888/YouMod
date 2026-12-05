@@ -764,10 +764,12 @@ static float YMSeekStartValue;
 // Automatically mute video if user wants to
 %hook YTInlineMutedPlaybackStateController // 19.x-20.x
 - (BOOL)inlinePlaybackUnmutedAtStart { return IS_ENABLED(AutoFeedMute) || sStartupVideoPlaying ? NO : %orig; }
+- (void)setInlinePlaybackUnmutedAtStart:(BOOL)arg { %orig(IS_ENABLED(AutoFeedMute) || sStartupVideoPlaying ? NO : arg); }
 %end
 
 %hook YTInlineMutedPlaybackStateControllerImpl // 21.x+
 - (BOOL)inlinePlaybackUnmutedAtStart { return IS_ENABLED(AutoFeedMute) || sStartupVideoPlaying ? NO : %orig; }
+- (void)setInlinePlaybackUnmutedAtStart:(BOOL)arg { %orig(IS_ENABLED(AutoFeedMute) || sStartupVideoPlaying ? NO : arg); }
 %end
 
 // Exit Fullscreen on Finish

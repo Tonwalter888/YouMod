@@ -1,0 +1,2 @@
+@interface YTWatchFloatingMiniplayerScrubberView : UIView
+@end

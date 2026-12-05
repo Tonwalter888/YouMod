@@ -274,7 +274,24 @@ static const NSInteger SBMarkerRoundsRight = 2;
 
     if ([self.parentViewController isKindOfClass:%c(YTWatchFloatingMiniplayerViewController)]) {
         if (!IS_ENABLED(SBSegmentsInMiniPlayer)) return;
-        UIView *progressView = ((YTWatchFloatingMiniplayerViewController *)self.parentViewController).watchFloatingMiniplayerView.progressBarView;
+        YTWatchFloatingMiniplayerWithPersistentControlsView *watchFloat = ((YTWatchFloatingMiniplayerViewController *)self.parentViewController).watchFloatingMiniplayerView;
+        UIView *progressView = nil;
+        if (watchFloat.progressBarView.alpha == 0) {
+            // new layout
+            YTWatchFloatingMiniplayerControlsBarView *controlsView = [watchFloat valueForKey:@"_controlsBarView"];
+            YTWatchFloatingMiniplayerScrubberView *scrubberView = controlsView.scrubberView;
+            UIView *molView = nil;
+            for (UIView *sub in scrubberView.subviews) {
+                if ([sub isKindOfClass:%c(YTModularPlayerBarView)]) {
+                    molView = sub;
+                    break;
+                }
+            }
+            if (molView == nil) return;
+            objc_setAssociatedObject(molView, @selector(sbSegmentsForView), segments, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            objc_setAssociatedObject(molView, @selector(sbMarkerContextForView), @(SBMarkerContextPlayer), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            for (UIView *sub in molView.subviews) if ([sub isKindOfClass:%c(YTPlayerBarProgressDecorationView)]) [YMSBMarkerHelpers rebuildMarkersInDecorationView:sub];
+        } else progressView = watchFloat.progressBarView;
         [YMSBMarkerHelpers rebuildMarkersInLayer:progressView.layer segments:segments rangeStart:0.0 rangeEnd:totalTime videoEnd:totalTime roundedEnds:NO];
     } else if ([self.activeVideoPlayerOverlay isKindOfClass:%c(YTMainAppVideoPlayerOverlayViewController)]) {
         if (!IS_ENABLED(SBSegmentsInPlayer)) return;
