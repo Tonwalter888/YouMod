@@ -104,7 +104,10 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
         view.layer.cornerRadius = YMGlassFallbackCornerRadius;
     }
     if ([view isKindOfClass:%c(YTChipCloudChipView)]) [view setValue:nil forKey:@"_touchFeedbackView"];
-    else if ([view isKindOfClass:%c(YTLightweightQTMButton)]) ((YTLightweightQTMButton *)view).touchFeedbackView = nil;
+    else if ([view isKindOfClass:%c(YTLightweightQTMButton)]) {
+        ((YTLightweightQTMButton *)view).touchFeedbackView = nil;
+        ((YTLightweightQTMButton *)view).inkView = nil;
+    }
     if (glassHost) {
         if (wantsBackground && [view respondsToSelector:@selector(tuui_applyFlexibleClearGlassWithShadowBackground)]) [view tuui_applyFlexibleClearGlassWithShadowBackground];
         else if (!wantsBackground && [view respondsToSelector:@selector(tuui_applyFlexibleSmallGlassBackground)]) [view tuui_applyFlexibleSmallGlassBackground];
@@ -150,6 +153,19 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
 }
 %end
 
+%hook YTPivotBarItemView
+- (void)didMoveToWindow {
+    %orig;
+    if (![self._viewControllerForAncestor.view isKindOfClass:%c(YTFloatingPivotBarView)]) return;
+    for (UIView *sub in self.superview.subviews) {
+        if (![sub isKindOfClass:self.class]) {
+            YouModApplyLiquidGlassToView(self, NO);
+            break;    
+        }
+    }   
+}
+%end 
+
 %hook YTSearchViewController
 - (void)viewWillAppear:(BOOL)animated {
     %orig;
@@ -175,7 +191,7 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
 %hook YTEngagementPanelHeaderView
 - (void)didMoveToWindow {
     %orig;
-    for (UIView *sub in self.subviews) if ([sub isKindOfClass:%c(YTQTMButton)] && !sub.hidden) YouModApplyLiquidGlassToView(sub, YES);
+    for (UIView *sub in self.subviews) if ([sub isKindOfClass:%c(YTQTMButton)]) YouModApplyLiquidGlassToView(sub, YES);
 }
 %end
 
