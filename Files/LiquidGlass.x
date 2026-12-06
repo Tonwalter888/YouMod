@@ -159,7 +159,7 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
     if (![self._viewControllerForAncestor.view isKindOfClass:%c(YTFloatingPivotBarView)]) return;
     for (UIView *sub in self.superview.subviews) {
         if (![sub isKindOfClass:self.class]) {
-            YouModApplyLiquidGlassToView(self, NO);
+            YouModApplyLiquidGlassToView(sub, NO);
             break;    
         }
     }   
