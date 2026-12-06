@@ -9,6 +9,7 @@
              injected dylibs into TweakLoader.dylib when they overflow into the
              code, and repacks the IPA
 """
+import glob
 import os
 import shutil
 import struct
@@ -140,6 +141,35 @@ def write_tweaks_header(list_path, header_path):
         out.write('  0 };\n')
 
 
+def find_ios_compiler():
+    theos = os.environ.get('THEOS', '')
+    search_dirs = [
+        os.path.join(theos, 'bin'),
+        os.path.join(theos, 'toolchains'),
+        '/usr/bin',
+        '/usr/local/bin',
+    ]
+    candidates = []
+    for d in search_dirs:
+        if d and os.path.isdir(d):
+            candidates.extend(sorted(glob.glob(os.path.join(d, '**', '*clang*'), recursive=True)))
+    for exe in candidates:
+        if os.path.isfile(exe) and os.access(exe, os.X_OK) and '++' not in os.path.basename(exe):
+            return exe
+    return shutil.which('clang') or 'clang'
+
+
+def find_ios_sdk():
+    theos = os.environ.get('THEOS', '')
+    for candidate in [
+        os.path.join(theos, 'sdks', 'iPhoneOS.sdk'),
+        *sorted(glob.glob(os.path.join(theos, 'sdks', 'iPhoneOS*.sdk'))),
+    ]:
+        if candidate and os.path.isdir(candidate):
+            return candidate
+    return None
+
+
 def check(orig_path, stage_ipa, out_ipa):
     os.makedirs(WORK, exist_ok=True)
     shutil.rmtree('staged', ignore_errors=True)
@@ -159,13 +189,31 @@ def check(orig_path, stage_ipa, out_ipa):
         write_tweaks_header(removed_txt, os.path.join(WORK, 'tweaks.h'))
         csrc = os.path.join(WORK, 'TweakLoader.c')
         open(csrc, 'w').write(TWEAKLOADER_C)
-        subprocess.run(['xcrun', '--sdk', 'iphoneos', 'clang', '-arch', 'arm64', '-dynamiclib', '-O2',
-                        '-miphoneos-version-min=14.0', '-install_name', '@rpath/TweakLoader.dylib',
-                        '-I' + WORK, '-o', os.path.join(app, 'Frameworks', 'TweakLoader.dylib'), csrc],
-                       check=True)
+
+        compiler = find_ios_compiler()
+        cmd = [
+            compiler,
+            '-target', 'arm64-apple-ios14.0',
+            '-dynamiclib',
+            '-O2',
+            '-install_name', '@rpath/TweakLoader.dylib',
+            '-I', WORK,
+            '-o', os.path.join(app, 'Frameworks', 'TweakLoader.dylib'),
+            csrc,
+        ]
+        sdk = find_ios_sdk()
+        if sdk:
+            cmd.extend(['-isysroot', sdk])
+        subprocess.run(cmd, check=True)
         if report(exe) < 0:
             sys.exit(1)
-    subprocess.run(['zip', '-qry', os.path.abspath(out_ipa), '.'], cwd='staged', check=True)
+
+    abs_out = os.path.abspath(out_ipa)
+    tmp_out = abs_out + '.tmp'
+    if os.path.exists(tmp_out):
+        os.remove(tmp_out)
+    subprocess.run(['zip', '-qry', tmp_out, '.'], cwd='staged', check=True)
+    os.replace(tmp_out, abs_out)
 
 
 if __name__ == '__main__':
