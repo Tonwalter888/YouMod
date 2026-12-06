@@ -223,22 +223,26 @@ NSMutableArray <YTIItemSectionRenderer *> *filteredArray(NSArray <YTIItemSection
 %end
 
 %hook YTAdsInnerTubeContextDecorator
-- (void)decorateContext:(id)context { %orig(nil); }
+- (void)decorateContext:(id)context {}
 %end
 
 %hook YTAccountScopedAdsInnerTubeContextDecorator
-- (void)decorateContext:(id)context { %orig(nil); }
+- (void)decorateContext:(id)context {}
 // 21.45 only: still a class here, already with the two-argument form.
-- (void)decorateContext:(id)context serviceType:(NSInteger)serviceType { %orig(nil, serviceType); }
+- (void)decorateContext:(id)context serviceType:(NSInteger)serviceType {}
 %end
 
 // 21.45+: the two above became protocols; the classes are the Impls, with decorateContext:serviceType:.
 %hook YTAdsInnerTubeContextDecoratorImpl
-- (void)decorateContext:(id)context serviceType:(NSInteger)serviceType { %orig(nil, serviceType); }
+- (void)decorateContext:(id)context serviceType:(NSInteger)serviceType {}
+- (void)decorateContextWithAdShieldSignals:(id)arg {}
+- (void)decorateContextWithIDFA:(id)arg {}
 %end
 
 %hook YTAccountScopedAdsInnerTubeContextDecoratorImpl
-- (void)decorateContext:(id)context serviceType:(NSInteger)serviceType { %orig(nil, serviceType); }
+- (void)decorateContext:(id)context serviceType:(NSInteger)serviceType {}
+- (void)decorateContextWithAdShieldSignals:(id)arg {}
+- (void)decorateContextWithIDFA:(id)arg {}
 %end
 
 %hook YTLocalPlaybackController
