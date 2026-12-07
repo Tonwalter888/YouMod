@@ -1016,8 +1016,10 @@ static const CGFloat ymRefreshHiddenTravel = 72.0; // how far the bubble sits ab
         button.backgroundColor = [self.selectedType isEqualToString:type] ? [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *trait) {
             UIColor *fill = trait.userInterfaceStyle == UIUserInterfaceStyleDark
                 ? [UIColor secondarySystemFillColor]
-                : [UIColor tertiarySystemFillColor];
-            return [fill colorWithAlphaComponent:0.82];
+                : [UIColor systemGray5Color];
+            return trait.userInterfaceStyle == UIUserInterfaceStyleDark
+                ? [fill colorWithAlphaComponent:0.82]
+                : fill;
         }] : UIColor.clearColor;
         [self.typeStackView addArrangedSubview:button];
     }];

@@ -104,6 +104,8 @@
 "COPY_POST_TEXT" = "Copia testo del post";
 "SAVE_POST_IMAGE" = "Salva post come immagine";
 "COPY_POST_IMAGE" = "Copia post come immagine";
+"SAVE_CURRENT_POST_IMAGE" = "Save current post image";
+"COPY_CURRENT_POST_IMAGE" = "Copy current post image";
 "DOWNLOAD_COMMENT" = "Salva informazioni sui commenti";
 "DOWNLOAD_COMMENT_DESC" = "Consente di copiare il testo del commento e di salvare il commento come immagine tenendo premuto a lungo sul pulsante dei tre puntini.";
 "DOWNLOAD_POST" = "Salva informazioni sui post";

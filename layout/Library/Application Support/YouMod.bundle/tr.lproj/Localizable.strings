@@ -104,6 +104,8 @@
 "COPY_POST_TEXT" = "Gönderi metnini kopyala";
 "SAVE_POST_IMAGE" = "Gönderiyi görsel olarak kaydet";
 "COPY_POST_IMAGE" = "Gönderiyi görsel olarak kopyala";
+"SAVE_CURRENT_POST_IMAGE" = "Save current post image";
+"COPY_CURRENT_POST_IMAGE" = "Copy current post image";
 "DOWNLOAD_COMMENT" = "Yorum bilgilerini kaydet";
 "DOWNLOAD_COMMENT_DESC" = "Üç nokta butonuna uzun basarak yorum metnini kopyalamaya ve yorumu görsel olarak kaydetmeye izin verir.";
 "DOWNLOAD_POST" = "Gönderi bilgilerini kaydet";

@@ -104,6 +104,8 @@
 "COPY_POST_TEXT" = "Sao chép nội dung bài đăng";
 "SAVE_POST_IMAGE" = "Lưu bài đăng dưới dạng hình ảnh";
 "COPY_POST_IMAGE" = "Sao chép bài đăng dưới dạng hình ảnh";
+"SAVE_CURRENT_POST_IMAGE" = "Save current post image";
+"COPY_CURRENT_POST_IMAGE" = "Copy current post image";
 "DOWNLOAD_COMMENT" = "Lưu thông tin bình luận";
 "DOWNLOAD_COMMENT_DESC" = "Cho phép sao chép nội dung bình luận và lưu bình luận dưới dạng hình ảnh bằng cách nhấn giữ lâu vào nút ba dấu chấm.";
 "DOWNLOAD_POST" = "Lưu thông tin bài đăng";

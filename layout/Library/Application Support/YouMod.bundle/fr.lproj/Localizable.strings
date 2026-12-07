@@ -104,6 +104,8 @@
 "COPY_POST_TEXT" = "Copier le texte de la publication";
 "SAVE_POST_IMAGE" = "Enregistrer la publication sous forme d'image";
 "COPY_POST_IMAGE" = "Copier la publication sous forme d'image";
+"SAVE_CURRENT_POST_IMAGE" = "Save current post image";
+"COPY_CURRENT_POST_IMAGE" = "Copy current post image";
 "DOWNLOAD_COMMENT" = "Enregistrer les informations du commentaire";
 "DOWNLOAD_COMMENT_DESC" = "Permet de copier le texte d'un commentaire et de l'enregistrer sous forme d'image par un appui long sur le bouton des trois points.";
 "DOWNLOAD_POST" = "Enregistrer les informations de la publication";

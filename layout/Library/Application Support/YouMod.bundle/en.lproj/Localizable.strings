@@ -170,6 +170,8 @@
 "COPY_POST_TEXT" = "Copy post text";
 "SAVE_POST_IMAGE" = "Save post as image";
 "COPY_POST_IMAGE" = "Copy post as image";
+"SAVE_CURRENT_POST_IMAGE" = "Save current post image";
+"COPY_CURRENT_POST_IMAGE" = "Copy current post image";
 "DOWNLOAD_COMMENT" = "Save comment information";
 "DOWNLOAD_COMMENT_DESC" = "Allows to copy comment text and save comment as image by long tap on the three dots button.";
 "DOWNLOAD_POST" = "Save post information";

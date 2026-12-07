@@ -104,6 +104,8 @@
 "COPY_POST_TEXT" = "게시물 텍스트 복사";
 "SAVE_POST_IMAGE" = "게시물을 이미지로 저장";
 "COPY_POST_IMAGE" = "게시물을 이미지로 복사";
+"SAVE_CURRENT_POST_IMAGE" = "Save current post image";
+"COPY_CURRENT_POST_IMAGE" = "Copy current post image";
 "DOWNLOAD_COMMENT" = "댓글 정보 저장";
 "DOWNLOAD_COMMENT_DESC" = "더보기(점 세 개) 버튼을 길게 눌러 댓글 텍스트를 복사하거나 댓글을 이미지로 저장할 수 있습니다.";
 "DOWNLOAD_POST" = "게시물 정보 저장";

@@ -238,6 +238,7 @@
 #import "Headers/YTTabTitlesView.h"
 #import "Headers/YTTabsView.h"
 #import "Headers/YTHomeTabPillView.h"
+#import "Headers/YTImageZoomNode.h"
 #import <AVFoundation/AVFoundation.h>
 #import <AVKit/AVKit.h>
 #import <CoreMedia/CoreMedia.h>
