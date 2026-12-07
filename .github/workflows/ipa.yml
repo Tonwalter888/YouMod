@@ -171,8 +171,9 @@ jobs:
   build:
     name: Build IPA with tweaks
     needs: ytuhd
-    # Runs when YTUHD was built or not wanted (skipped), not when its build failed.
-    if: ${{ !cancelled() && needs.ytuhd.result != 'failure' }}
+    # Runs only when YTUHD was built or not wanted (skipped). A failed or cancelled YTUHD job (for
+    # example, no macOS runner came online) stops here instead of failing later on a missing artifact.
+    if: ${{ !cancelled() && (needs.ytuhd.result == 'success' || needs.ytuhd.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
