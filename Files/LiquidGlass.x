@@ -153,19 +153,6 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
 }
 %end
 
-%hook YTPivotBarItemView
-- (void)didMoveToWindow {
-    %orig;
-    if (![self._viewControllerForAncestor.view isKindOfClass:%c(YTFloatingPivotBarView)]) return;
-    for (UIView *sub in self.superview.subviews) {
-        if (![sub isKindOfClass:self.class]) {
-            YouModApplyLiquidGlassToView(sub, NO);
-            break;    
-        }
-    }   
-}
-%end 
-
 %hook YTSearchViewController
 - (void)viewWillAppear:(BOOL)animated {
     %orig;
