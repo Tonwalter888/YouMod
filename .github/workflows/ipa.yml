@@ -107,72 +107,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # YTUHD's libvpx and dav1d build scripts call xcrun, which only exists on macOS, so YTUHD is
-  # built here and handed to the Ubuntu job below as an artifact.
-  ytuhd:
-    name: Build YTUHD (macOS)
-    if: ${{ inputs.ytuhd }}
-    runs-on: macos-latest
-
-    steps:
-      - name: Install Dependencies
-        run: brew install make ldid meson ninja
-
-      - name: Set PATH Environment Variables
-        run: |
-          echo "$(brew --prefix make)/libexec/gnubin" >> $GITHUB_PATH
-          echo "THEOS=${{ github.workspace }}/theos" >> $GITHUB_ENV
-
-      - name: Get Theos commit
-        run: echo "THEOS_COMMIT=$(git ls-remote https://github.com/roothide/theos HEAD | awk '{print substr($1,1,7)}')" >> $GITHUB_ENV
-
-      - name: Cache Theos
-        id: cache-theos
-        uses: actions/cache@v6
-        with:
-          path: theos
-          key: macos-26.5-SDK-${{ env.THEOS_COMMIT }}
-
-      - name: Setup Theos
-        if: ${{ steps.cache-theos.outputs.cache-hit != 'true' }}
-        run: |
-          git clone --quiet --depth=1 --recurse-submodules https://github.com/roothide/theos.git
-          git clone --quiet --depth=1 -n --filter=tree:0 https://github.com/Tonwalter888/iOS-SDKs.git
-          cd iOS-SDKs
-          git sparse-checkout set --no-cone iPhoneOS26.5.sdk
-          git checkout --quiet
-          mv *.sdk "$THEOS/sdks"
-          cd ${{ github.workspace }}/theos/vendor/logos
-          git checkout a623700
-
-      - name: Clone headers
-        run: |
-          rm -rf "$THEOS/include/YouTubeHeader" "$THEOS/include/PSHeader"
-          git clone --quiet --depth=1 https://github.com/PoomSmart/YouTubeHeader.git "$THEOS/include/YouTubeHeader"
-          git clone --quiet --depth=1 https://github.com/PoomSmart/PSHeader.git "$THEOS/include/PSHeader"
-
-      - name: Clone YTUHD
-        run: git clone --quiet --depth=1 --recurse-submodules https://github.com/PoomSmart/YTUHD.git
-
-      - name: Build YTUHD
-        run: |
-          cd YTUHD
-          make libvpx dav1d
-          make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless SIDELOAD=1
-          mv packages/*.deb ${{ github.workspace }}/ytuhd.deb
-
-      - name: Upload YTUHD
-        uses: actions/upload-artifact@v4
-        with:
-          name: ytuhd
-          path: ytuhd.deb
-          retention-days: 1
-
   build:
     name: Build IPA with tweaks
-    needs: ytuhd
-    # Runs when YTUHD was built or not wanted (skipped), not when its build failed.
-    if: ${{ !cancelled() && needs.ytuhd.result != 'failure' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -305,13 +241,10 @@ jobs:
         if: ${{ inputs.youpip }}
         run: git clone --quiet --depth=1 https://github.com/PoomSmart/YouPiP.git
     
-      - name: Get YTUHD (built on macOS)
+      - name: Clone YTUHD
         if: ${{ inputs.ytuhd }}
-        uses: actions/download-artifact@v4
-        with:
-          name: ytuhd
-          path: ${{ github.workspace }}
-
+        run: git clone --quiet --depth=1 --recurse-submodules https://github.com/PoomSmart/YTUHD.git
+           
       - name: Clone Return-YouTube-Dislikes
         if: ${{ inputs.ryd }}
         run: git clone --quiet --depth=1 https://github.com/PoomSmart/Return-YouTube-Dislikes.git
@@ -373,6 +306,15 @@ jobs:
           cd YouPiP
           make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
           mv packages/*.deb ${{ github.workspace }}/youpip.deb
+
+      - name: Build YTUHD
+        if: ${{ inputs.ytuhd }}
+        run: |
+          cd YTUHD
+          brew install meson ninja
+          make libvpx dav1d
+          make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless SIDELOAD=1
+          mv packages/*.deb ${{ github.workspace }}/ytuhd.deb
 
       - name: Build Return-YouTube-Dislikes
         if: ${{ inputs.ryd }}
