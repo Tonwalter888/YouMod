@@ -1110,7 +1110,7 @@ static NSString *getClosestQualityLabel(NSArray<MLFormat *> *videoFormats) {
             for (MLFormat *format in videoFormats) {
                 NSArray *formatComponents = [format.qualityLabel componentsSeparatedByString:@"p"];
                 NSArray *targetComponents = [qualityLabel componentsSeparatedByString:@"p"];
-                if (formatComponents.count == 2 && targetComponents.count >= 1) {
+                if (formatComponents.count == 2) {
                     NSInteger formatQuality = [formatComponents.firstObject integerValue];
                     NSInteger targetQuality = [targetComponents.firstObject integerValue];
                     NSInteger difference = labs(formatQuality - targetQuality);
