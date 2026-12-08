@@ -261,7 +261,7 @@ static BOOL isAdsReelContentModel(YTReelContentModel *model) {
     if ([model isKindOfClass:%c(YTReelNonVideoContentModel)])
         return [[[(YTReelNonVideoContentModel *)model renderer].customData description] containsString:@"YTIReelNonVideoAdsCustomData_reelNonVideoAdsCustomData"];
     else if ([model isKindOfClass:%c(YTReelModel)])
-        return ((YTReelModel *)model).isAdVideo || ((YTReelModel *)model).isStackedCardsPromoVideo;
+        return ((YTReelModel *)model).isAdVideo || ([model respondsToSelector:@selector(isStackedCardsPromoVideo)] && ((YTReelModel *)model).isStackedCardsPromoVideo);
     return NO;
 }
 
