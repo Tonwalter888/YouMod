@@ -308,6 +308,12 @@
 #define HideSurveys @"YouModHideSurveys"
 #define HideRelatedVideos @"YouModHideRelatedVideos"
 #define DeArrowEnabled @"YouModDeArrowEnabled"
+#define AiSListBlockHome @"YouModAiSListBlockHome"
+#define AiSListBlockSearch @"YouModAiSListBlockSearch"
+#define AiSListWarnHome @"YouModAiSListWarnHome"
+#define AiSListWarnSearch @"YouModAiSListWarnSearch"
+#define AiSListReportMenu @"YouModAiSListReportMenu"
+#define AiSListUsername @"YouModAiSListUsername"
 // Player
 #define WifiQualityIndex @"YouModWifiQualityIndex"
 #define CellQualityIndex @"YouModCellQualityIndex"
