@@ -503,35 +503,25 @@ NSString *YouModGlobalAuthHeader = nil;
         [queue removeObjectAtIndex:0];
         if ([current isKindOfClass:%c(_ASDisplayView)]) {
             ASDisplayNode *node = ((_ASDisplayView *)current).keepalive_node;
-            if ([node isKindOfClass:%c(YTImageZoomNode)]) {
-                BOOL load = [node valueForKey:@"_didLoadImage"];
-                if (load) return ((YTImageZoomNode *)node).image;
-            }
+            if ([node isKindOfClass:%c(YTImageZoomNode)]) return ((YTImageZoomNode *)node).image;
             [queue addObjectsFromArray:current.subviews];
         } else if ([current isKindOfClass:%c(ASCollectionView)]) {
             if (current.subviews.count > 0) {
-                int count = 0,index;
+                int count = 0,index = 0;
                 for (UIView *sub in current.subviews) {
                     if (![sub isKindOfClass:%c(_ASCollectionViewCell)]) break;
                     count++;
                 }
-                if (count == 3) index = 1;
-                else index = 0;
+                if (count == 3) index++;
                 _ASDisplayView *cell = current.subviews[index];
                 if ([cell isKindOfClass:%c(_ASCollectionViewCell)]) {
                     while (cell.subviews.count == 1) cell = cell.subviews[0];
                     if (cell.subviews.count == 2) {
                         cell = cell.subviews[0];
-                        while (cell.subviews.count == 1) {
-                            if ([cell isKindOfClass:%c(_ASDisplayView)] && [cell.keepalive_node isKindOfClass:%c(YTImageZoomNode)]) break;
-                            cell = cell.subviews[0];
-                        }
+                        while (cell.subviews.count == 1 && [cell isKindOfClass:%c(_ASDisplayView)] && ![cell.keepalive_node isKindOfClass:%c(YTImageZoomNode)]) cell = cell.subviews[0];
                         if ([cell isKindOfClass:%c(_ASDisplayView)]) {
                             ASDisplayNode *node = cell.keepalive_node;
-                            if ([node isKindOfClass:%c(YTImageZoomNode)]) {
-                                BOOL load = [node valueForKey:@"_didLoadImage"];
-                                if (load) return ((YTImageZoomNode *)node).image;
-                            }
+                            if ([node isKindOfClass:%c(YTImageZoomNode)]) return ((YTImageZoomNode *)node).image;
                         }
                     }
                 }
