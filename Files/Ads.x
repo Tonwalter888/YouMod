@@ -472,9 +472,23 @@ void YouModRemoveDrawerAds(YTELMViewController *self) {
 %end
 
 // Route Playables ad responses through the command's existing no-ad fallback.
+static BOOL hasMiniAppAd(YTIGetMiniAppAdsResponse *response) {
+    return response && (response.hasAdCommand || response.hasDisplayAdViewModel);
+}
+
 %hook YTShowMiniAppAdCommandHandlerImpl
+// Up to 21.47.
 - (void)handleGetMiniAppAdsResponse:(YTIGetMiniAppAdsResponse *)response model:(id)model miniAppContext:(id)context triggerType:(int)type rewardId:(id)rewardId messageID:(id)messageID sender:(id)sender completionBlock:(id)block {
-    if (response && (response.hasAdCommand || response.hasDisplayAdViewModel)) return;
+    if (hasMiniAppAd(response)) return;
+    %orig;
+}
+// 21.49+: the method above was renamed, and a second path with the source web view was added.
+- (void)legacyHandleGetMiniAppAdsResponse:(YTIGetMiniAppAdsResponse *)response model:(id)model miniAppContext:(id)context triggerType:(int)type rewardId:(id)rewardId messageID:(id)messageID sender:(id)sender completionBlock:(id)block {
+    if (hasMiniAppAd(response)) return;
+    %orig;
+}
+- (void)handleGetMiniAppAdsResponse:(YTIGetMiniAppAdsResponse *)response model:(id)model miniAppContext:(id)context triggerType:(int)type rewardId:(id)rewardId messageID:(id)messageID sender:(id)sender sourceWebViewController:(id)webViewController hasSourceWebView:(BOOL)hasWebView completionBlock:(id)block {
+    if (hasMiniAppAd(response)) return;
     %orig;
 }
 %end
