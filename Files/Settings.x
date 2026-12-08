@@ -22,6 +22,8 @@ static NSString *GetCacheSize() { // YTLite - @dayanch96
     return [formatter stringFromByteCount:folderSize];
 }
 
+extern NSArray<YMSettingsItem *> *YouModAiSListSettingsItems(void);
+
 #pragma mark - Custom YouMod home page
 
 // Custom YouMod home page rows, built in -updateYouModSectionWithEntry: and cached
@@ -286,6 +288,9 @@ static NSArray<YMSettingsItem *> *YMPreferencesItems(void) {
             YMToggle(YMLOC(@"HIDE_SEARCH_HISTORY"), YMLOC(@"HIDE_SEARCH_HISTORY_DESC"), HideSearchHis),
             YMToggle(YMLOC(@"HIDE_SPONSOR_BUTTON"), YMLOC(@"HIDE_SPONSOR_BUTTON_DESC"), HideSponsorButton),
             YMToggle(YMLOC(@"DEARROW_THUMBNAILS"), YMLOC(@"DEARROW_THUMBNAILS_DESC"), DeArrowEnabled),
+            YMNavAction(YMLOC(@"AISLIST_SCREEN"), YMLOC(@"AISLIST_SCREEN_DESC"), ^(UIViewController *vc) {
+                YMOpenGroupFromHost(vc, YMLOC(@"AISLIST_SCREEN"), YouModAiSListSettingsItems(), YMSubmenuKindSettings);
+            }),
     ];
     YMRegisterSettingsGroup(YMLOC(@"FEED"), feedItems);
 

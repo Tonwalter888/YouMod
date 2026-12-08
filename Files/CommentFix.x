@@ -6,6 +6,7 @@
 #import "Headers.h"
 
 extern NSMutableArray <YTIItemSectionRenderer *> *filteredArray(NSArray <YTIItemSectionRenderer *> *array);
+extern NSArray *YouModFilterAiSList(YTInnerTubeCollectionViewController *controller, NSArray *sectionRenderers);
 
 #pragma mark - Comment replies mutation operations as item sections
 
@@ -153,12 +154,15 @@ static NSArray *normalizedSectionRenderers(NSArray *sectionRenderers) {
     NSArray *normalized = normalizedSectionRenderers(sectionRenderers);
     if (IS_ENABLED(RemoveAds)) [self setValue:filteredArray([normalized mutableCopy]) forKey:@"_sectionRenderers"];
     else if (normalized != sectionRenderers) [self setValue:[normalized mutableCopy] forKey:@"_sectionRenderers"];
+    NSArray *current = [self valueForKey:@"_sectionRenderers"];
+    NSArray *withoutAi = YouModFilterAiSList(self, current);
+    if (withoutAi != current) [self setValue:withoutAi forKey:@"_sectionRenderers"];
     %orig;
 }
 
 - (void)addSectionsFromArray:(NSArray <YTIItemSectionRenderer *> *)array {
     if (IS_ENABLED(RemoveAds)) array = filteredArray(normalizedSectionRenderers(array));
     else array = normalizedSectionRenderers(array);
-    %orig(array);
+    %orig(YouModFilterAiSList(self, array));
 }
 %end

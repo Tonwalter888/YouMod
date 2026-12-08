@@ -1064,30 +1064,26 @@ static BOOL YMWatchTransitionIsFromShorts(YTWatchController *watchController) {
 - (void)setEnabled:(BOOL)enabled { %orig(IS_ENABLED(HideRelatedVideos) ? NO : enabled); }
 %end
 
-%hook YTSingleVideoController
-- (void)playerItem:(id)arg1 hasSelectableVideoFormats:(id)arg2 {
-    %orig;
-    [self YouModAutoQuality];
-}
-%new
-- (void)YouModAutoQuality {
-    NSArray *videoFormats = self.selectableVideoFormats;
-    // No video formats available (e.g. voice comments)
-    if (!videoFormats || videoFormats.count == 0) return;
-    NSInteger kQualityIndex = 0;
+// Original codes are from YCQ: https://github.com/PoomSmart/YouChooseQuality/blob/main/Tweak.x
+static BOOL ymVidQuality_isExternal = NO;
+static NSInteger getTargetQualityIndex() {
     if ([NSProcessInfo processInfo].lowPowerModeEnabled) {
-        kQualityIndex = INTFORVAL(LowPowerQualityIndex);
-    } else {
-        int networkType = [YouModNetworkMonitor networkType];
-        if (networkType == 1) {
-            kQualityIndex = INTFORVAL(WifiQualityIndex);
-        } else if (networkType == 2) {
-            kQualityIndex = INTFORVAL(CellQualityIndex);
-        }
+        return INTFORVAL(LowPowerQualityIndex);
     }
-    if (kQualityIndex == 0) return;
+    int networkType = [YouModNetworkMonitor networkType];
+    if (networkType == 1) {
+        return INTFORVAL(WifiQualityIndex);
+    } else if (networkType == 2) {
+        return INTFORVAL(CellQualityIndex);
+    }
+    return -1;
+}
 
-    NSString *bestQualityLabel;
+static NSString *getClosestQualityLabel(NSArray<MLFormat *> *videoFormats) {
+    NSInteger kQualityIndex = getTargetQualityIndex();
+    if (kQualityIndex <= 0) return nil;
+
+    NSString *bestQualityLabel = nil;
     int highestResolution = 0;
     for (MLFormat *format in videoFormats) {
         int reso = format.singleDimensionResolution;
@@ -1103,22 +1099,19 @@ static BOOL YMWatchTransitionIsFromShorts(YTWatchController *watchController) {
     if (![qualityLabel isEqualToString:bestQualityLabel]) {
         BOOL exactMatch = NO;
         NSString *closestQualityLabel = qualityLabel;
-
         for (MLFormat *format in videoFormats) {
             if ([format.qualityLabel isEqualToString:qualityLabel]) {
                 exactMatch = YES;
                 break;
             }
         }
-
         if (!exactMatch) {
             NSInteger bestQualityDifference = NSIntegerMax;
-
             for (MLFormat *format in videoFormats) {
-                NSArray *formatСomponents = [format.qualityLabel componentsSeparatedByString:@"p"];
+                NSArray *formatComponents = [format.qualityLabel componentsSeparatedByString:@"p"];
                 NSArray *targetComponents = [qualityLabel componentsSeparatedByString:@"p"];
-                if (formatСomponents.count == 2) {
-                    NSInteger formatQuality = [formatСomponents.firstObject integerValue];
+                if (formatComponents.count == 2) {
+                    NSInteger formatQuality = [formatComponents.firstObject integerValue];
                     NSInteger targetQuality = [targetComponents.firstObject integerValue];
                     NSInteger difference = labs(formatQuality - targetQuality);
                     if (difference < bestQualityDifference) {
@@ -1127,15 +1120,47 @@ static BOOL YMWatchTransitionIsFromShorts(YTWatchController *watchController) {
                     }
                 }
             }
-
             qualityLabel = closestQualityLabel;
         }
     }
-
-    MLQuickMenuVideoQualitySettingFormatConstraint *fc = [%c(MLQuickMenuVideoQualitySettingFormatConstraint) alloc];
-    [self setVideoFormatConstraint:[fc initWithVideoQualitySetting:3 formatSelectionReason:2 qualityLabel:qualityLabel]];
+    return qualityLabel;
 }
-%property (nonatomic, strong) id ymAutoCaptionAppliedItem;
+
+static MLQuickMenuVideoQualitySettingFormatConstraint *getConstraint(NSString *qualityLabel) {
+    return [[%c(MLQuickMenuVideoQualitySettingFormatConstraint) alloc] initWithVideoQualitySetting:3 formatSelectionReason:2 qualityLabel:qualityLabel];
+}
+
+%hook MLHAMPlayerItem
+- (void)onSelectableVideoFormats:(NSArray <MLFormat *> *)formats {
+    %orig;
+    NSString *qualityLabel = getClosestQualityLabel(formats);
+    if (qualityLabel) self.videoFormatConstraint = getConstraint(qualityLabel);
+}
+%end
+
+%hook MLAVPlayer
+- (void)streamSelectorHasSelectableVideoFormats:(NSArray <MLFormat *> *)formats {
+    %orig;
+    NSString *qualityLabel = getClosestQualityLabel(formats);
+    if (qualityLabel) self.videoFormatConstraint = getConstraint(qualityLabel);
+}
+%end
+
+%hook MLAVAssetPlayer
+- (void)playerExternalPlaybackActiveDidChange:(NSDictionary *)change {
+    %orig;
+    BOOL multipleScreens = [UIScreen screens].count > 1;
+    if (ymVidQuality_isExternal != multipleScreens) {
+        ymVidQuality_isExternal = multipleScreens;
+        MLAVPlayer *player = (MLAVPlayer *)self.delegate;
+        NSString *qualityLabel = getClosestQualityLabel([player selectableVideoFormats]);
+        if (qualityLabel) player.videoFormatConstraint = getConstraint(qualityLabel);
+    }
+}
+%end
+
+%hook YTSingleVideoController
+%property (nonatomic, strong) MLHAMPlayerItem *ymAutoCaptionAppliedItem;
 - (void)playerItem:(id)item availableCaptionTracksDidChange:(id)change {
     %orig;
     if (INTFORVAL(CaptionTrack) != 0) [self YouModAutoCaptions];

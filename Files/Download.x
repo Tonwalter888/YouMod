@@ -496,6 +496,41 @@ NSString *YouModGlobalAuthHeader = nil;
     return resultText;
 }
 
++ (UIImage *)extractCurrentPictureFromView:(UIView *)cellView {
+    NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:cellView];
+    while (queue.count > 0) {
+        UIView *current = queue.firstObject;
+        [queue removeObjectAtIndex:0];
+        if ([current isKindOfClass:%c(_ASDisplayView)]) {
+            ASDisplayNode *node = ((_ASDisplayView *)current).keepalive_node;
+            if ([node isKindOfClass:%c(YTImageZoomNode)]) return ((YTImageZoomNode *)node).image;
+            [queue addObjectsFromArray:current.subviews];
+        } else if ([current isKindOfClass:%c(ASCollectionView)]) {
+            if (current.subviews.count > 0) {
+                int count = 0,index = 0;
+                for (UIView *sub in current.subviews) {
+                    if (![sub isKindOfClass:%c(_ASCollectionViewCell)]) break;
+                    count++;
+                }
+                if (count == 3) index++;
+                _ASDisplayView *cell = current.subviews[index];
+                if ([cell isKindOfClass:%c(_ASCollectionViewCell)]) {
+                    while (cell.subviews.count == 1) cell = cell.subviews[0];
+                    if (cell.subviews.count == 2) {
+                        cell = cell.subviews[0];
+                        while (cell.subviews.count == 1 && [cell isKindOfClass:%c(_ASDisplayView)] && ![cell.keepalive_node isKindOfClass:%c(YTImageZoomNode)]) cell = cell.subviews[0];
+                        if ([cell isKindOfClass:%c(_ASDisplayView)]) {
+                            ASDisplayNode *node = cell.keepalive_node;
+                            if ([node isKindOfClass:%c(YTImageZoomNode)]) return ((YTImageZoomNode *)node).image;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return nil;
+}
+
 + (UIImage *)renderImageFromView:(_ASDisplayView *)view {
     if (!view || view.bounds.size.width <= 0 || view.bounds.size.height <= 0) return nil;
     
@@ -551,8 +586,7 @@ NSString *YouModGlobalAuthHeader = nil;
 
     if (commentText && commentText.length > 0) {
         [items addObject:[YouModMenuItem itemWithTitle:LOC(@"TRANSLATE_COMMENT") subtitle:nil icon:[YMHelpers ytIconImage:897 useCustomColor:NO customColor:nil] color:nil handler:^{
-            UIViewController *presenter = view._viewControllerForAncestor;
-            [self showTranslationDialog:commentText presenter:presenter];
+            [self showTranslationDialog:commentText presenter:view._viewControllerForAncestor];
         }]];
 
         [items addObject:[YouModMenuItem itemWithTitle:LOC(@"COPY_COMMENT_TEXT") subtitle:nil icon:[YMHelpers ytIconImage:243 useCustomColor:NO customColor:nil] color:nil handler:^{
@@ -562,17 +596,12 @@ NSString *YouModGlobalAuthHeader = nil;
 
     [items addObject:[YouModMenuItem itemWithTitle:LOC(@"SAVE_COMMENT_IMAGE") subtitle:nil icon:[YMHelpers ytIconImage:367 useCustomColor:NO customColor:nil] color:nil handler:^{
         UIImage *image = [self renderImageFromView:view];
-        if (image) {
-            UIViewController *p = view._viewControllerForAncestor;
-            YouModHandlePostDownloadImage(image, p);
-        }
+        if (image) YouModHandlePostDownloadImage(image, view._viewControllerForAncestor);
     }]];
 
     [items addObject:[YouModMenuItem itemWithTitle:LOC(@"COPY_COMMENT_IMAGE") subtitle:nil icon:[YMHelpers ytIconImage:208 useCustomColor:NO customColor:nil] color:nil handler:^{
         UIImage *image = [self renderImageFromView:view];
-        if (image) {
-            [self copyImageToPasteboard:image successKey:@"COPIED_TO_CLIPBOARD"];
-        }
+        if (image) [self copyImageToPasteboard:image successKey:@"COPIED_TO_CLIPBOARD"];
     }]];
 
     UIViewController *presenter = view._viewControllerForAncestor;
@@ -584,11 +613,11 @@ NSString *YouModGlobalAuthHeader = nil;
 + (void)handlePostLongPressForView:(_ASDisplayView *)view {
     NSMutableArray *items = [NSMutableArray array];
     NSString *postText = [self extractCommentTextFromView:view isPost:YES];
+    UIImage *currentImage = [self extractCurrentPictureFromView:view];
 
     if (postText && postText.length > 0) {
         [items addObject:[YouModMenuItem itemWithTitle:LOC(@"TRANSLATE_POST") subtitle:nil icon:[YMHelpers ytIconImage:897 useCustomColor:NO customColor:nil] color:nil handler:^{
-            UIViewController *presenter = view._viewControllerForAncestor;
-            [self showTranslationDialog:postText presenter:presenter];
+            [self showTranslationDialog:postText presenter:view._viewControllerForAncestor];
         }]];
 
         [items addObject:[YouModMenuItem itemWithTitle:LOC(@"COPY_POST_TEXT") subtitle:nil icon:[YMHelpers ytIconImage:243 useCustomColor:NO customColor:nil] color:nil handler:^{
@@ -598,18 +627,23 @@ NSString *YouModGlobalAuthHeader = nil;
 
     [items addObject:[YouModMenuItem itemWithTitle:LOC(@"SAVE_POST_IMAGE") subtitle:nil icon:[YMHelpers ytIconImage:367 useCustomColor:NO customColor:nil] color:nil handler:^{
         UIImage *image = [self renderImageFromView:view];
-        if (image) {
-            UIViewController *p = view._viewControllerForAncestor;
-            YouModHandlePostDownloadImage(image, p);
-        }
+        if (image) YouModHandlePostDownloadImage(image, view._viewControllerForAncestor);
     }]];
 
     [items addObject:[YouModMenuItem itemWithTitle:LOC(@"COPY_POST_IMAGE") subtitle:nil icon:[YMHelpers ytIconImage:208 useCustomColor:NO customColor:nil] color:nil handler:^{
         UIImage *image = [self renderImageFromView:view];
-        if (image) {
-            [self copyImageToPasteboard:image successKey:@"COPIED_TO_CLIPBOARD"];
-        }
+        if (image) [self copyImageToPasteboard:image successKey:@"COPIED_TO_CLIPBOARD"];
     }]];
+
+    if (currentImage) {
+        [items addObject:[YouModMenuItem itemWithTitle:LOC(@"SAVE_CURRENT_POST_IMAGE") subtitle:nil icon:[YMHelpers ytIconImage:367 useCustomColor:YES customColor:[YMHelpers accentColor]] color:[YMHelpers accentColor] handler:^{
+            YouModHandlePostDownloadImage(currentImage, view._viewControllerForAncestor);
+        }]];
+
+        [items addObject:[YouModMenuItem itemWithTitle:LOC(@"COPY_CURRENT_POST_IMAGE") subtitle:nil icon:[YMHelpers ytIconImage:208 useCustomColor:YES customColor:[YMHelpers accentColor]] color:[YMHelpers accentColor] handler:^{
+            [self copyImageToPasteboard:currentImage successKey:@"COPIED_TO_CLIPBOARD"];
+        }]];
+    }
 
     UIViewController *presenter = view._viewControllerForAncestor;
     if (!presenter) return;

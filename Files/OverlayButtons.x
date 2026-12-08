@@ -576,7 +576,8 @@ static BOOL isRelatedVideosExpanded = NO;
         [[self viewWithTag:YMFrostedBackgroundTag] removeFromSuperview];
         return;
     }
-    UIView *button = [self exitFullscreenButton];
+    UIView *button = nil;
+    if ([self respondsToSelector:@selector(exitFullscreenButton)]) button = [self exitFullscreenButton];
     if (button == nil) button = [[self enterExitFullscreenButton] valueForKey:@"_enterExitFullscreenButton"];
     BOOL hasAnchor = button && button.window && !CGRectIsEmpty(button.bounds);
     if (!hasAnchor) return;

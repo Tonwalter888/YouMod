@@ -24,7 +24,6 @@
 @property (nonatomic, strong) id ymAutoCaptionAppliedItem;
 - (CGFloat)totalMediaTime;
 - (void)setVideoFormatConstraint:(MLQuickMenuVideoQualitySettingFormatConstraint *)arg;
-- (void)YouModAutoQuality;
 - (NSArray *)availableCaptionTracks;
 - (MLInnerTubeCaptionTrack *)activeCaptionTrack;
 - (void)setActiveCaptionTrack:(MLInnerTubeCaptionTrack *)track source:(NSInteger)source;
