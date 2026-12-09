@@ -36,12 +36,6 @@ on:
         required: false
         type: string
 
-      youpip:
-        description: "Integrate YouPiP"
-        default: true
-        required: false
-        type: boolean
-
       ytuhd:
         description: "Integrate YTUHD"
         default: true
@@ -57,12 +51,6 @@ on:
       abconfig:
         description: "Integrate YTABConfig"
         default: true
-        required: false
-        type: boolean
-
-      youquality:
-        description: "Integrate YouQuality"
-        default: false
         required: false
         type: boolean
 
@@ -129,7 +117,7 @@ jobs:
       - name: Hide Sensitive Inputs
         uses: levibostian/action-hide-sensitive-inputs@v1
         with:
-          exclude_inputs: bundle_id,display_name,icon_url,youpip,ytuhd,ryd,abconfig,ytweaks,youslider,gonerino,demc,volboost,repo,branch,youquality,ytshare,minimalnav,iosgridview
+          exclude_inputs: bundle_id,display_name,icon_url,ytuhd,ryd,abconfig,ytweaks,youslider,gonerino,demc,volboost,repo,branch,ytshare,minimalnav,iosgridview
 
       - name: Install Dependencies
         run: |
@@ -255,14 +243,10 @@ jobs:
           git sparse-checkout set --no-cone OpenYouTubeSafariExtension.appex
           git checkout --quiet
           mv *.appex ${{ github.workspace }}
-
-      - name: Clone YouPiP
-        if: ${{ inputs.youpip }}
-        run: git clone --quiet --depth=1 https://github.com/PoomSmart/YouPiP.git
     
       - name: Clone YTUHD
         if: ${{ inputs.ytuhd }}
-        run: git clone --quiet --depth=1 --recurse-submodules https://github.com/PoomSmart/YTUHD.git
+        run: git clone --quiet --depth=1 --recurse https://github.com/PoomSmart/YTUHD.git
            
       - name: Clone Return-YouTube-Dislikes
         if: ${{ inputs.ryd }}
@@ -272,7 +256,7 @@ jobs:
         run: git clone --quiet --depth=1 https://github.com/PoomSmart/YouGroupSettings.git
            
       - name: Clone YTVideoOverlay
-        if: ${{ inputs.youpip || inputs.ytuhd || inputs.youquality }}
+        if: ${{ inputs.ytuhd }}
         run: git clone --quiet --depth=1 https://github.com/PoomSmart/YTVideoOverlay.git
           
       - name: Clone YTABConfig
@@ -308,10 +292,6 @@ jobs:
         if: ${{ inputs.volboost }}
         run: git clone --quiet --depth=1 https://github.com/VasirakCalgux/VolumeBoostYT.git
 
-      - name: Clone YouQuality
-        if: ${{ inputs.youquality }}
-        run: git clone --quiet --depth=1 https://github.com/PoomSmart/YouQuality.git
-
       - name: Clone MinimalNav
         if: ${{ inputs.minimalnav }}
         run: git clone --quiet --depth=1 https://github.com/TributeOne/MinimalNav.git
@@ -327,18 +307,33 @@ jobs:
           make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
           mv packages/*.deb ${{ github.workspace }}/youmod.deb
 
-      - name: Build YouPiP
-        if: ${{ inputs.youpip }}
-        run: |
-          cd YouPiP
-          make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
-          mv packages/*.deb ${{ github.workspace }}/youpip.deb
-
       - name: Build YTUHD
         if: ${{ inputs.ytuhd }}
         run: |
           cd YTUHD
           brew install meson ninja
+          for script in build_libvpx.sh build_dav1d.sh; do
+            sed -i '/^SDK=/c\SDK="$THEOS/sdks/iPhoneOS18.6.sdk"' "$script"      
+            sed -i 's/sysctl -n hw.ncpu/nproc/g' "$script"    
+          done
+      
+          # Patch libvpx     
+          sed -i '/^CC=/c\CC="$THEOS/toolchain/linux/iphone/bin/clang"' build_libvpx.sh
+          sed -i '/^CXX=/c\CXX="$THEOS/toolchain/linux/iphone/bin/clang++"' build_libvpx.sh     
+          sed -i '/^AR=/c\AR="$(command -v llvm-ar)"' build_libvpx.sh
+          sed -i '/^STRIP=/c\STRIP="$(command -v llvm-strip)"' build_libvpx.sh 
+          sed -i '/^NM=/c\NM="$(command -v llvm-nm)"' build_libvpx.sh 
+          sed -i 's/-miphoneos-version-min=\$MIN_IOS/-target arm64-apple-ios$MIN_IOS/g' build_libvpx.sh      
+          sed -i '/^[[:space:]]*darwin)/,/^[[:space:]]*;;/s/if ! enabled external_build; then/if ! enabled external_build \&\& [ "$(uname -s)" = "Darwin" ]; then/' libvpx/build/make/configure.sh
+      
+          # Patch dav1d    
+          sed -i "s|'\-arch', 'arm64'|'-target', 'arm64-apple-ios\$MIN_IOS'|g" build_dav1d.sh    
+          sed -i "s|'clang'|'\$THEOS/toolchain/linux/iphone/bin/clang'|g" build_dav1d.sh     
+          sed -i "s|'clang++'|'\$THEOS/toolchain/linux/iphone/bin/clang++'|g" build_dav1d.sh
+          sed -i "s|= 'ar'|= 'llvm-ar'|g" build_dav1d.sh      
+          sed -i "s|= 'strip'|= 'llvm-strip'|g" build_dav1d.sh
+          sed -i 's/--default-library=static/--libdir=lib --default-library=static/g' build_dav1d.sh
+          
           make libvpx dav1d
           make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless SIDELOAD=1
           mv packages/*.deb ${{ github.workspace }}/ytuhd.deb
@@ -357,7 +352,7 @@ jobs:
           mv packages/*.deb ${{ github.workspace }}/ygs.deb
 
       - name: Build YTVideoOverlay
-        if: ${{ inputs.youpip || inputs.ytuhd || inputs.youquality }}
+        if: ${{ inputs.ytuhd }}
         run: |
           cd YTVideoOverlay
           make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
@@ -420,13 +415,6 @@ jobs:
           make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless ARCHS=arm64
           mv packages/*.deb ${{ github.workspace }}/volboostyt.deb
 
-      - name: Build YouQuality
-        if: ${{ inputs.youquality }}
-        run: |
-          cd YouQuality
-          make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
-          mv packages/*.deb ${{ github.workspace }}/youquality.deb
-
       - name: Build MinimalNav
         if: ${{ inputs.minimalnav }}
         run: |
@@ -447,7 +435,7 @@ jobs:
           if [ -f custom_icon.png ]; then
             icon_arg="-k custom_icon.png"
           fi
-          cyan -i youtube.ipa -o YouMod_${{ env.YT_VERSION }}_v${{ env.YOUMOD_VERSION }}.ipa -uwef *.deb -n "${{ inputs.display_name }}" -b ${{ inputs.bundle_id }} $icon_arg
+          cyan -i youtube.ipa -o stage.ipa -uwef *.deb -n "${{ inputs.display_name }}" -b ${{ inputs.bundle_id }} $icon_arg
 
       # The load commands injected by cyan (one per dylib) can exceed the padding of
       # YouTube's Mach-O header (code starts at 0x4000) and overwrite its code -> SIGILL at launch.
