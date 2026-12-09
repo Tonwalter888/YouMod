@@ -333,6 +333,16 @@ jobs:
           sed -i "s|= 'ar'|= 'llvm-ar'|g" build_dav1d.sh      
           sed -i "s|= 'strip'|= 'llvm-strip'|g" build_dav1d.sh
           sed -i 's/--default-library=static/--libdir=lib --default-library=static/g' build_dav1d.sh
+      
+          command -v llvm-ar
+      
+          command -v llvm-strip
+      
+          command -v llvm-nm
+      
+          sed -i '2i set -x' build_libvpx.sh
+      
+          sed -i '2i set -x' build_dav1d.sh
 
           cd ..
           make libvpx dav1d
