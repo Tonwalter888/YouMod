@@ -112,7 +112,9 @@ jobs:
   ytuhd:
     name: Build YTUHD (macOS)
     if: ${{ inputs.ytuhd }}
-    runs-on: macos-latest
+    # Pinned: runs #8 and #9 (Dec 7, 2026) waited 15 minutes for a macos-latest runner, got none,
+    # and were cancelled.
+    runs-on: macos-15
 
     steps:
       - name: Install Dependencies
