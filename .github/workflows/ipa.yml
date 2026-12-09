@@ -48,6 +48,12 @@ on:
         required: false
         type: boolean
 
+      ytuhd_vp9_only:
+        description: "YTUHD: VP9 only (no AV1)"
+        default: false
+        required: false
+        type: boolean
+
       ryd:
         description: "Integrate Return-YouTube-Dislikes"
         default: true
@@ -117,7 +123,7 @@ jobs:
       - name: Hide Sensitive Inputs
         uses: levibostian/action-hide-sensitive-inputs@v1
         with:
-          exclude_inputs: bundle_id,display_name,icon_url,youpip,ytuhd,ryd,abconfig,ytweaks,youslider,gonerino,demc,volboost,repo,branch,youquality
+          exclude_inputs: bundle_id,display_name,icon_url,youpip,ytuhd,ytuhd_vp9_only,ryd,abconfig,ytweaks,youslider,gonerino,demc,volboost,repo,branch,youquality
           
       - name: Install MEGA downloader
         if: ${{ startsWith(inputs.ipa_url, 'https://mega.nz/') }}
@@ -244,6 +250,34 @@ jobs:
       - name: Clone YTUHD
         if: ${{ inputs.ytuhd }}
         run: git clone --quiet --depth=1 --recurse-submodules https://github.com/PoomSmart/YTUHD.git
+
+      # YTUHD's one toggle turns on VP9 and AV1, and YouTube then prefers AV1, decoded in software
+      # by dav1d when the device has no hardware AV1. This keeps YouTube on VP9: YTUHD stops
+      # advertising software AV1, and its format filter drops AV1 formats.
+      - name: Make YTUHD VP9 only (no AV1)
+        if: ${{ inputs.ytuhd && inputs.ytuhd_vp9_only }}
+        run: |
+          python3 <<'PY'
+          from pathlib import Path
+          p = Path("YTUHD/Tweak.xm")
+          s = p.read_text()
+          edits = [
+              ("- (BOOL)iosPlayerClientSharedConfigPopulateSwAv1MediaCapabilities {\n    return YES;",
+               "- (BOOL)iosPlayerClientSharedConfigPopulateSwAv1MediaCapabilities {\n    return NO;"),
+              ("    if (AllVP9()) return formats;\n", ""),
+              ("        if (![format isKindOfClass:%c(MLFormat)]) return YES;\n",
+               "        if (![format isKindOfClass:%c(MLFormat)]) return YES;\n"
+               "        if ([[format MIMEType] videoCodec] == 'av01') return NO;\n"),
+              ("        return (isHighRes && isVP9orAV1) || !isVP9orAV1;",
+               "        return ((AllVP9() || isHighRes) && isVP9orAV1) || !isVP9orAV1;"),
+          ]
+          for old, new in edits:
+              if s.count(old) != 1:
+                  raise SystemExit(f"YTUHD source changed, VP9-only patch does not apply: {old!r}")
+              s = s.replace(old, new)
+          p.write_text(s)
+          print("YTUHD patched: VP9 only")
+          PY
 
       - name: Locate LLVM tools for YTUHD
         if: ${{ inputs.ytuhd }}
