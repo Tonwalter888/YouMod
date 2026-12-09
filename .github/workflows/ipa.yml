@@ -310,7 +310,7 @@ jobs:
       - name: Build YTUHD
         if: ${{ inputs.ytuhd }}
         run: |
-          cd YTUHD
+          cd YTUHD/vendor
           brew install meson ninja
           for script in build_libvpx.sh build_dav1d.sh; do
             sed -i '/^SDK=/c\SDK="$THEOS/sdks/iPhoneOS18.6.sdk"' "$script"      
@@ -333,7 +333,8 @@ jobs:
           sed -i "s|= 'ar'|= 'llvm-ar'|g" build_dav1d.sh      
           sed -i "s|= 'strip'|= 'llvm-strip'|g" build_dav1d.sh
           sed -i 's/--default-library=static/--libdir=lib --default-library=static/g' build_dav1d.sh
-          
+
+          cd ..
           make libvpx dav1d
           make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless SIDELOAD=1
           mv packages/*.deb ${{ github.workspace }}/ytuhd.deb
