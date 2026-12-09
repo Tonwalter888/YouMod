@@ -36,20 +36,8 @@ on:
         required: false
         type: string
 
-      ytuhd:
-        description: "Integrate YTUHD"
-        default: true
-        required: false
-        type: boolean
-
       ryd:
         description: "Integrate Return-YouTube-Dislikes"
-        default: true
-        required: false
-        type: boolean
-
-      abconfig:
-        description: "Integrate YTABConfig"
         default: true
         required: false
         type: boolean
@@ -117,7 +105,7 @@ jobs:
       - name: Hide Sensitive Inputs
         uses: levibostian/action-hide-sensitive-inputs@v1
         with:
-          exclude_inputs: bundle_id,display_name,icon_url,ytuhd,ryd,abconfig,ytweaks,youslider,gonerino,demc,volboost,repo,branch,ytshare,minimalnav,iosgridview
+          exclude_inputs: bundle_id,display_name,icon_url,ryd,ytweaks,youslider,gonerino,demc,volboost,repo,branch,ytshare,minimalnav,iosgridview
 
       - name: Install Dependencies
         run: |
@@ -243,10 +231,6 @@ jobs:
           git sparse-checkout set --no-cone OpenYouTubeSafariExtension.appex
           git checkout --quiet
           mv *.appex ${{ github.workspace }}
-    
-      - name: Clone YTUHD
-        if: ${{ inputs.ytuhd }}
-        run: git clone --quiet --depth=1 --recurse https://github.com/PoomSmart/YTUHD.git
            
       - name: Clone Return-YouTube-Dislikes
         if: ${{ inputs.ryd }}
@@ -255,14 +239,6 @@ jobs:
       - name: Clone YouGroupSettings
         run: git clone --quiet --depth=1 https://github.com/PoomSmart/YouGroupSettings.git
            
-      - name: Clone YTVideoOverlay
-        if: ${{ inputs.ytuhd }}
-        run: git clone --quiet --depth=1 https://github.com/PoomSmart/YTVideoOverlay.git
-          
-      - name: Clone YTABConfig
-        if: ${{ inputs.abconfig }}
-        run: git clone --quiet --depth=1 https://github.com/PoomSmart/YTABConfig.git
-
       - name: Clone UncappedAVPlayer
         run: git clone --quiet --depth=1 https://github.com/PoomSmart/UncappedAVPlayer.git
 
@@ -307,48 +283,6 @@ jobs:
           make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
           mv packages/*.deb ${{ github.workspace }}/youmod.deb
 
-      - name: Build YTUHD
-        if: ${{ inputs.ytuhd }}
-        run: |
-          cd YTUHD/vendor
-          brew install meson ninja
-          for script in build_libvpx.sh build_dav1d.sh; do
-            sed -i '/^SDK=/c\SDK="$THEOS/sdks/iPhoneOS18.6.sdk"' "$script"      
-            sed -i 's/sysctl -n hw.ncpu/nproc/g' "$script"    
-          done
-      
-          # Patch libvpx     
-          sed -i '/^CC=/c\CC="$THEOS/toolchain/linux/iphone/bin/clang"' build_libvpx.sh
-          sed -i '/^CXX=/c\CXX="$THEOS/toolchain/linux/iphone/bin/clang++"' build_libvpx.sh     
-          sed -i '/^AR=/c\AR="$(command -v llvm-ar)"' build_libvpx.sh
-          sed -i '/^STRIP=/c\STRIP="$(command -v llvm-strip)"' build_libvpx.sh 
-          sed -i '/^NM=/c\NM="$(command -v llvm-nm)"' build_libvpx.sh 
-          sed -i 's/-miphoneos-version-min=\$MIN_IOS/-target arm64-apple-ios$MIN_IOS/g' build_libvpx.sh      
-          sed -i '/^[[:space:]]*darwin)/,/^[[:space:]]*;;/s/if ! enabled external_build; then/if ! enabled external_build \&\& [ "$(uname -s)" = "Darwin" ]; then/' libvpx/build/make/configure.sh
-      
-          # Patch dav1d    
-          sed -i "s|'\-arch', 'arm64'|'-target', 'arm64-apple-ios\$MIN_IOS'|g" build_dav1d.sh    
-          sed -i "s|'clang'|'\$THEOS/toolchain/linux/iphone/bin/clang'|g" build_dav1d.sh     
-          sed -i "s|'clang++'|'\$THEOS/toolchain/linux/iphone/bin/clang++'|g" build_dav1d.sh
-          sed -i "s|= 'ar'|= 'llvm-ar'|g" build_dav1d.sh      
-          sed -i "s|= 'strip'|= 'llvm-strip'|g" build_dav1d.sh
-          sed -i 's/--default-library=static/--libdir=lib --default-library=static/g' build_dav1d.sh
-      
-          command -v llvm-ar
-      
-          command -v llvm-strip
-      
-          command -v llvm-nm
-      
-          sed -i '2i set -x' build_libvpx.sh
-      
-          sed -i '2i set -x' build_dav1d.sh
-
-          cd ..
-          make libvpx dav1d
-          make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless SIDELOAD=1
-          mv packages/*.deb ${{ github.workspace }}/ytuhd.deb
-
       - name: Build Return-YouTube-Dislikes
         if: ${{ inputs.ryd }}
         run: |
@@ -361,20 +295,6 @@ jobs:
           cd YouGroupSettings
           make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
           mv packages/*.deb ${{ github.workspace }}/ygs.deb
-
-      - name: Build YTVideoOverlay
-        if: ${{ inputs.ytuhd }}
-        run: |
-          cd YTVideoOverlay
-          make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
-          mv packages/*.deb ${{ github.workspace }}/ytvo.deb
-
-      - name: Build YTABConfig
-        if: ${{ inputs.abconfig }}
-        run: |
-          cd YTABConfig
-          make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
-          mv packages/*.deb ${{ github.workspace }}/ytabconfig.deb
 
       - name: Build UncappedAVPlayer
         run: |
