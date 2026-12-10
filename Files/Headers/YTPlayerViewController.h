@@ -82,6 +82,7 @@
 @property (nonatomic, strong) YouModPillView *sbNotificationView;
 @property (nonatomic, strong) NSMutableSet<NSString *> *sbAcceptedMutes;
 @property (nonatomic, assign) BOOL sbMutedBySegment;
+@property (nonatomic, assign) CGFloat sbLastMediaTime;
 @property (nonatomic, strong) NSMutableDictionary *sbDraft;
 - (void)sbCheckSegmentsAtCurrentTime;
 - (void)sbUpdateMuteAtTime:(CGFloat)currentTime;
@@ -91,6 +92,8 @@
 - (void)sbPerformSkip:(SBSegment *)segment;
 - (void)sbShowAskNotification:(SBSegment *)segment;
 - (void)sbShowHighlightBannerIfNeeded:(NSArray<SBSegment *> *)segments;
+- (void)sbShowHighlightPrompt:(SBSegment *)segment;
+- (void)sbReshowHighlightPillIfNeeded;
 - (void)sbSkipToHighlight;
 - (void)sbRefreshMarkers:(NSArray<SBSegment *> *)segments;
 - (void)sbShowMainMenuFromView:(UIView *)sourceView;

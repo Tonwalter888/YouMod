@@ -595,6 +595,8 @@
 "SB_SHOW_DURATION_DESC" = "건너뛸 수 있는 구간을 제외한 전체 동영상 재생 시간을 표시합니다.";
 "SB_SHOW_FULL_VIDEO_LABEL" = "전체 동영상 라벨 표시";
 "SB_SHOW_FULL_VIDEO_LABEL_DESC" = "동영상 전체를 대상으로 하는 카테고리(예: Exclusive Access)로 라벨이 지정되면 배너를 표시합니다.";
+"SB_RESHOW_HIGHLIGHT" = "Reshow highlight pill at start";
+"SB_RESHOW_HIGHLIGHT_DESC" = "Show the \"Highlight available\" pill again whenever playback returns to the start of the video.";
 "SB_CATEGORIES_HEADER" = "구간 카테고리";
 
 "SB_ACTION_DISABLE" = "사용 안함";
@@ -804,3 +806,14 @@
 
 "HIDE_SHORTS_HISTORY" = "Hide Shorts in History";
 "HIDE_SHORTS_HISTORY_DESC" = "Also removes the Shorts shelf from the History tab. Requires \"Hide Shorts shelf\".";
+
+"PICTURE_IN_PICTURE" = "Picture in Picture";
+"PICTURE_IN_PICTURE_DESC" = "Picture-in-picture playback settings";
+"PIP_BUTTON" = "PiP";
+"ENABLE_PIP" = "Enable PiP";
+"ENABLE_PIP_DESC" = "Enable native picture-in-picture playback. App restart is required.";
+"DISABLES_PIP_MINIPLAYER" = "Disable PiP in miniplayer";
+"DISABLES_PIP_MINIPLAYER_DESC" = "Disable PiP while a video plays in the miniplayer.";
+"NONBACKGROUND_PIP" = "Non-backgroundable PiP";
+"NONBACKGROUND_PIP_DESC" = "Enable PiP for videos that can't play in the background.";
+"PIP_UNAVAILABLE" = "Picture-in-picture isn't available for this video";

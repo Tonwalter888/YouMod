@@ -129,6 +129,8 @@
         [defaults setBool:YES forKey:HideCastButtonNav];
         [defaults setBool:YES forKey:HideCastButtonPlayer];
         [defaults setBool:YES forKey:BackgroundPlayback];
+        [defaults setBool:YES forKey:EnablePiP];
+        [defaults setBool:YES forKey:DisablePipMiniplayer];
         [defaults setBool:YES forKey:DisableHints];
         [defaults setInteger:1 forKey:GestureActivationArea];
         [defaults setInteger:1 forKey:LeftSideGesture];

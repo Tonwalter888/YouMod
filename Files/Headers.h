@@ -396,6 +396,10 @@
 #define RemoveVideoRemixButton @"YouModRemoveVideoRemixButton"
 #define RemoveVideoLiveChatButton @"YouModRemoveVideoLiveChatButton"
 #define AutoFeedMute @"YouModAutoFeedMute"
+// PiP (PiP.x)
+#define EnablePiP @"YouModEnablePiP"
+#define DisablePipMiniplayer @"YouModDisablesPipMiniplayer"
+#define NonBackgroundPip @"YouModNonBackgroundablePip"
 // Shorts
 #define HideShortsTopbar @"YouModHideShortsTopbar"
 #define HideShortsSubbar @"YouModHideShortsSubbar"
@@ -485,6 +489,7 @@
 #define SBShowButton @"YouModSBShowButton"
 #define SBShowNotifications @"YouModSBShowNotifications"
 #define SBShowFullVideoLabel @"YouModSBShowFullVideoLabel"
+#define SBReshowHighlightPill @"YouModSBReshowHighlightPill"
 #define SBAudioNotification @"YouModSBAudioNotification"
 #define SBSegmentsInPlayer @"YouModSBSegmentsInPlayer"
 #define SBSegmentsInFeed @"YouModSBSegmentsInFeed"
@@ -826,6 +831,9 @@ extern YMSettingsItem *YMDeveloper(NSString *name, NSString *role, NSString *pro
 extern void YMPushTabOrder(id host);
 extern void YMRegisterSettingsGroup(NSString *title, NSArray<YMSettingsItem *> *items);
 extern void YMPresentSponsorBlockSettings(id presenter);
+// Picture-in-picture settings rows (PiP.x), shown on the "Picture in Picture"
+// home page (Settings.x).
+extern NSArray<YMSettingsItem *> *YMPiPSettingsItems(void);
 
 // Navigation helpers (defined in YouModSettings.x)
 // UINavigationBarAppearance for the settings pages: solid background and a
@@ -994,3 +1002,44 @@ extern void YouModApplyFrostedPanelBackgroundToView(UIView *view);
 extern UIMenu *YMTabContextMenu(UIView *anchor);
 // Tabbar.x — presents the Download library like a real tap; YES when the item is that tab.
 extern BOOL YMShowLibraryForItem(YTPivotBarViewController *pivotBar, id item);
+
+// PiP.x — picture-in-picture plumbing, verified against the YouTube 20.21.6
+// (iOS 15) and 21.49.5 class dumps. MLPIPController is a class on older builds
+// and a protocol backed by MLPIPControllerImpl on newer ones; both declare the
+// same playback helpers, and the hooks skip whichever class is absent.
+@protocol MLPIPController <NSObject>
+- (void)activatePiPController;
+- (void)startPictureInPicture; // older builds only
+- (void)pictureInPictureControllerStartPlayback;
+- (void)pictureInPictureControllerStopPlayback;
+- (BOOL)pictureInPictureControllerIsPlaybackPaused:(AVPictureInPictureController *)pictureInPictureController;
+@end
+
+@interface MLPIPController : NSObject <MLPIPController>
+@end
+
+@interface MLPIPControllerImpl : NSObject <MLPIPController>
+@end
+
+@interface YTPlayerPIPController : NSObject
+- (void)maybeEnablePictureInPicture; // older builds only
+- (void)maybeInvokePictureInPicture; // older builds only
+- (BOOL)canEnablePictureInPicture;
+- (BOOL)canInvokePictureInPicture; // older builds only
+@end
+
+@protocol YTBackgroundabilityPolicy <NSObject>
+@property (nonatomic, readonly, getter=isPlayableInPictureInPictureByUserSettings) BOOL playableInPiPByUserSettings;
+@end
+
+@interface YTLocalPlaybackController : NSObject
+@end
+
+@interface YTPlayerStatus : NSObject
+@property (nonatomic, readonly) int visibility;
+@end
+
+// Private AVKit property: PiP must not auto-start when the app backgrounds.
+@interface AVPictureInPictureController (YouModPiP)
+@property (nonatomic, assign) BOOL canStartAutomaticallyWhenEnteringBackground;
+@end

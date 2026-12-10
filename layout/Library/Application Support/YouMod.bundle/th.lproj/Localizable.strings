@@ -595,6 +595,8 @@
 "SB_SHOW_DURATION_DESC" = "แสดงเวลาความยาวทั้งหมดของวิดีโอโดยหักช่วงที่ข้ามได้ออก";
 "SB_SHOW_FULL_VIDEO_LABEL" = "แสดงป้ายกำกับวิดีโอทั้งวิดีโอ";
 "SB_SHOW_FULL_VIDEO_LABEL_DESC" = "แสดงแบนเนอร์เมื่อวิดีโอถูกติดป้ายกำกับเป็นหมวดหมู่ทั้งวิดีโอ (เช่น การเข้าถึงพิเศษ)";
+"SB_RESHOW_HIGHLIGHT" = "แสดงพรอมต์ไฮไลท์อีกครั้งเมื่อกลับไปจุดเริ่มต้น";
+"SB_RESHOW_HIGHLIGHT_DESC" = "แสดงพรอมต์ \"ไฮไลท์พร้อมให้ชม\" อีกครั้งเมื่อการเล่นกลับไปที่จุดเริ่มต้นของวิดีโอ";
 "SB_CATEGORIES_HEADER" = "หมวดหมู่ช่วงวิดีโอ";
 
 "SB_ACTION_DISABLE" = "ปิดการใช้งาน";
@@ -806,3 +808,14 @@
 
 "HIDE_SHORTS_HISTORY" = "Hide Shorts in History";
 "HIDE_SHORTS_HISTORY_DESC" = "Also removes the Shorts shelf from the History tab. Requires \"Hide Shorts shelf\".";
+
+"PICTURE_IN_PICTURE" = "PiP";
+"PICTURE_IN_PICTURE_DESC" = "ตั้งค่า PiP";
+"PIP_BUTTON" = "PiP";
+"ENABLE_PIP" = "เปิดใช้งาน PiP";
+"ENABLE_PIP_DESC" = "เปิดใช้งาน PiP แบบเนทีฟ ต้องรีสตาร์ทแอป";
+"DISABLES_PIP_MINIPLAYER" = "ปิดใช้งาน PiP สำหรับมินิเพลเยอร์";
+"DISABLES_PIP_MINIPLAYER_DESC" = "ปิดใช้งาน PiP ขณะเล่นวิดีโอในมินิเพลเยอร์";
+"NONBACKGROUND_PIP" = "PiP ที่ไม่สามารถทำงานเบื้องหลังได้";
+"NONBACKGROUND_PIP_DESC" = "เปิดใช้งาน PiP สำหรับวิดีโอที่ไม่สามารถทำงานเบื้องหลังได้";
+"PIP_UNAVAILABLE" = "ไม่สามารถใช้ PiP กับวิดีโอนี้ได้";

@@ -595,6 +595,8 @@
 "SB_SHOW_DURATION_DESC" = "Показывает общую длительность видео без учёта пропускаемых отрезков.";
 "SB_SHOW_FULL_VIDEO_LABEL" = "Показывать метку всего видео";
 "SB_SHOW_FULL_VIDEO_LABEL_DESC" = "Показывает баннер, когда видео помечено категорией на всё видео (например, «Эксклюзивный доступ»).";
+"SB_RESHOW_HIGHLIGHT" = "Reshow highlight pill at start";
+"SB_RESHOW_HIGHLIGHT_DESC" = "Show the \"Highlight available\" pill again whenever playback returns to the start of the video.";
 "SB_CATEGORIES_HEADER" = "Категории отрезков";
 
 "SB_ACTION_DISABLE" = "Отключить";
@@ -804,3 +806,14 @@
 
 "HIDE_SHORTS_HISTORY" = "Hide Shorts in History";
 "HIDE_SHORTS_HISTORY_DESC" = "Also removes the Shorts shelf from the History tab. Requires \"Hide Shorts shelf\".";
+
+"PICTURE_IN_PICTURE" = "Picture in Picture";
+"PICTURE_IN_PICTURE_DESC" = "Picture-in-picture playback settings";
+"PIP_BUTTON" = "PiP";
+"ENABLE_PIP" = "Enable PiP";
+"ENABLE_PIP_DESC" = "Enable native picture-in-picture playback. App restart is required.";
+"DISABLES_PIP_MINIPLAYER" = "Disable PiP in miniplayer";
+"DISABLES_PIP_MINIPLAYER_DESC" = "Disable PiP while a video plays in the miniplayer.";
+"NONBACKGROUND_PIP" = "Non-backgroundable PiP";
+"NONBACKGROUND_PIP_DESC" = "Enable PiP for videos that can't play in the background.";
+"PIP_UNAVAILABLE" = "Picture-in-picture isn't available for this video";

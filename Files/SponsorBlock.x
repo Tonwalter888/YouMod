@@ -379,6 +379,7 @@ UIColor *SBColorFromHex(NSString *hexString) {
 %property (nonatomic, strong) YouModPillView *sbNotificationView;
 %property (nonatomic, strong) NSMutableSet *sbAcceptedMutes;
 %property (nonatomic, assign) BOOL sbMutedBySegment;
+%property (nonatomic, assign) CGFloat sbLastMediaTime;
 - (void)playbackController:(id)playbackController didActivateVideo:(id)video withPlaybackData:(id)playbackData {
     %orig;
     if (!IS_ENABLED(SBEnabled) || self.isPlayingAd || [self.parentViewController isKindOfClass:%c(YTShortsPlayerViewController)]
@@ -387,6 +388,7 @@ UIColor *SBColorFromHex(NSString *hexString) {
     self.sbSkippedSegments = [NSMutableSet set];
     self.sbAcceptedMutes = [NSMutableSet set];
     self.sbSegments = nil;
+    self.sbLastMediaTime = 0;
     // Never carry a segment mute into the next video.
     if (self.sbMutedBySegment) {
         self.sbMutedBySegment = NO;
@@ -452,6 +454,11 @@ UIColor *SBColorFromHex(NSString *hexString) {
 
     CGFloat currentTime = [self currentVideoMediaTime];
     float minDuration = FLOAT_FOR_KEY(SBMinDuration);
+    CGFloat previousTime = self.sbLastMediaTime;
+    self.sbLastMediaTime = currentTime;
+
+    // Playback back at the very start (seek to 0:00 or replay): give the highlight prompt another chance.
+    if (currentTime <= 0.15 && previousTime >= 1.0) [self sbReshowHighlightPillIfNeeded];
 
     [self sbUpdateMuteAtTime:currentTime];
 
@@ -618,28 +625,43 @@ UIColor *SBColorFromHex(NSString *hexString) {
                 }
                 break;
             } else if (action == SBSegmentActionAsk) {
-                if (currentTime < seg.startTime) {
-                    useBackwardIconForButton = NO;
-                    NSBundle *bundle = [YMHelpers bundle];
-                    NSString *message = [bundle localizedStringForKey:@"SB_JUMP_TO_HIGHLIGHT" value:@"Highlight available. Jump to the point?" table:nil];
-                    NSString *skipTitle = [bundle localizedStringForKey:@"SB_SKIP_NOW" value:@"Skip" table:nil];
-
-                    float alertDuration = [YMSBHelpers clampedAlertDuration:SBSkipAlertDuration];
-
-                    UIView *parentView = sbGetNotificationParent();
-                    YouModPillView *pill = [YouModPillView showInView:parentView
-                        message:message
-                        buttonTitle:skipTitle
-                        action:^{ [self sbSkipToHighlight]; }
-                        duration:alertDuration];
-                    if (pill) {
-                        pill.isHighlightPill = YES;
-                        self.sbNotificationView = pill;
-                    }
-                }
+                if (currentTime < seg.startTime) [self sbShowHighlightPrompt:seg];
                 break;
             }
         }
+    }
+}
+%new(v@:@)
+- (void)sbShowHighlightPrompt:(SBSegment *)segment {
+    useBackwardIconForButton = NO;
+    NSBundle *bundle = [YMHelpers bundle];
+    NSString *message = [bundle localizedStringForKey:@"SB_JUMP_TO_HIGHLIGHT" value:@"Highlight available. Jump to the point?" table:nil];
+    NSString *skipTitle = [bundle localizedStringForKey:@"SB_SKIP_NOW" value:@"Skip" table:nil];
+
+    float alertDuration = [YMSBHelpers clampedAlertDuration:SBSkipAlertDuration];
+
+    __weak typeof(self) weakSelf = self;
+    YouModPillView *pill = [YouModPillView showInView:sbGetNotificationParent()
+        message:message
+        buttonTitle:skipTitle
+        action:^{
+            __strong typeof(weakSelf) ss = weakSelf;
+            [ss sbSkipToHighlight];
+        }
+        duration:alertDuration];
+    if (pill) {
+        pill.isHighlightPill = YES;
+        self.sbNotificationView = pill;
+    }
+}
+%new(v@:)
+- (void)sbReshowHighlightPillIfNeeded {
+    if (!IS_ENABLED(SBReshowHighlightPill)) return;
+    for (SBSegment *seg in self.sbSegments) {
+        if (![seg.category isEqualToString:@"poi_highlight"]) continue;
+        // Only the ask-style prompt re-shows; skip-to keeps its once-per-video auto-jump.
+        if ([seg configuredAction] == SBSegmentActionAsk && [self currentVideoMediaTime] < seg.startTime) [self sbShowHighlightPrompt:seg];
+        break;
     }
 }
 %new

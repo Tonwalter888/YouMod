@@ -270,16 +270,20 @@ static BOOL isAdsReelContentModel(YTReelContentModel *model) {
 - (YTReelContentModel *)makeContentModelForEntry:(id)entry {
     YTReelContentModel *model = %orig;
     if (isAdsReelContentModel(model)) return nil;
-    else if (((YTReelModel *)model).videoType == 10 && IS_ENABLED(RemoveShortsPosts)) return nil;
-    else if ((((YTReelModel *)model).isLiveVideo || ((YTReelModel *)model).isLivePreviewVideo) && IS_ENABLED(RemoveShortsLive)) return nil;
+    else if ([model isKindOfClass:%c(YTReelModel)]) {
+        if (((YTReelModel *)model).videoType == 10 && IS_ENABLED(RemoveShortsPosts)) return nil;
+        else if ((((YTReelModel *)model).isLiveVideo || ((YTReelModel *)model).isLivePreviewVideo) && IS_ENABLED(RemoveShortsLive)) return nil;
+    }
     return model;
 }
 // Moved from YTReelInfinitePlaybackDataSource (19.x only).
 - (void)setReels:(NSMutableOrderedSet <YTReelContentModel *> *)reels {
     [reels removeObjectsAtIndexes:[reels indexesOfObjectsPassingTest:^BOOL(YTReelContentModel *obj, NSUInteger idx, BOOL *stop) {
         if (isAdsReelContentModel(obj)) return YES;
-        else if (((YTReelModel *)obj).videoType == 10 && IS_ENABLED(RemoveShortsPosts)) return YES;
-        else if ((((YTReelModel *)obj).isLiveVideo || ((YTReelModel *)obj).isLivePreviewVideo) && IS_ENABLED(RemoveShortsLive)) return YES;
+        else if ([obj isKindOfClass:%c(YTReelModel)]) {
+            if (((YTReelModel *)obj).videoType == 10 && IS_ENABLED(RemoveShortsPosts)) return nil;
+            else if ((((YTReelModel *)obj).isLiveVideo || ((YTReelModel *)obj).isLivePreviewVideo) && IS_ENABLED(RemoveShortsLive)) return nil;
+        }
         return NO;
     }]];
     %orig;
@@ -302,15 +306,19 @@ static BOOL isAdsReelContentModel(YTReelContentModel *model) {
 - (YTReelContentModel *)makeContentModelForEntry:(id)entry {
     YTReelContentModel *model = %orig;
     if (isAdsReelContentModel(model)) return nil;
-    else if (((YTReelModel *)model).videoType == 10 && IS_ENABLED(RemoveShortsPosts)) return nil;
-    else if ((((YTReelModel *)model).isLiveVideo || ((YTReelModel *)model).isLivePreviewVideo) && IS_ENABLED(RemoveShortsLive)) return nil;
+    else if ([model isKindOfClass:%c(YTReelModel)]) {
+        if (((YTReelModel *)model).videoType == 10 && IS_ENABLED(RemoveShortsPosts)) return nil;
+        else if ((((YTReelModel *)model).isLiveVideo || ((YTReelModel *)model).isLivePreviewVideo) && IS_ENABLED(RemoveShortsLive)) return nil;
+    }
     return model;
 }
 - (void)setReels:(NSMutableOrderedSet <YTReelContentModel *> *)reels {
     [reels removeObjectsAtIndexes:[reels indexesOfObjectsPassingTest:^BOOL(YTReelContentModel *obj, NSUInteger idx, BOOL *stop) {
         if (isAdsReelContentModel(obj)) return YES;
-        else if (((YTReelModel *)obj).videoType == 10 && IS_ENABLED(RemoveShortsPosts)) return YES;
-        else if ((((YTReelModel *)obj).isLiveVideo || ((YTReelModel *)obj).isLivePreviewVideo) && IS_ENABLED(RemoveShortsLive)) return YES;
+        else if ([obj isKindOfClass:%c(YTReelModel)]) {
+            if (((YTReelModel *)obj).videoType == 10 && IS_ENABLED(RemoveShortsPosts)) return nil;
+            else if ((((YTReelModel *)obj).isLiveVideo || ((YTReelModel *)obj).isLivePreviewVideo) && IS_ENABLED(RemoveShortsLive)) return nil;
+        }
         return NO;
     }]];
     %orig;

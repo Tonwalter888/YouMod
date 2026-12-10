@@ -292,6 +292,9 @@ static NSArray<YMSettingsItem *> *YMPreferencesItems(void) {
     ];
     YMRegisterSettingsGroup(YMLOC(@"FEED"), feedItems);
 
+    // Picture in Picture rows, opened from a nav row in the Player group.
+    NSArray<YMSettingsItem *> *pipItems = YMPiPSettingsItems();
+
     // Player
     NSArray<YMSettingsItem *> *playerItems = @[
             YMPicker(YMLOC(@"QUALITY_WIFI"), YMLOC(@"QUALITY_WIFI_DESC"), WifiQualityIndex, (@[YMLOC(@"DEFAULT"), YMLOC(@"BEST"), @"2160p", @"1440p", @"1080p", @"720p", @"480p", @"360p", @"240p", @"144p"]), 0),
@@ -314,6 +317,7 @@ static NSArray<YMSettingsItem *> *YMPreferencesItems(void) {
                 // Opened from the live hosting page at tap time (never a captured VC).
                 YMPushOverlayButtonOrder(vc);
             }),
+            [YMNavAction(YMLOC(@"PICTURE_IN_PICTURE"), YMLOC(@"PICTURE_IN_PICTURE_DESC"), nil) withSubmenuItems:pipItems kind:YMSubmenuKindSettings],
             YMPicker(YMLOC(@"SLEEP_TIMER_ENTRY"), YMLOC(@"SLEEP_TIMER_ENTRY_DESC"), SleepTimerEntry, (@[YMLOC(@"DISABLED"), YMLOC(@"SLEEP_TIMER_ENTRY_TABBAR"), YMLOC(@"SLEEP_TIMER_ENTRY_OVERLAY"), YMLOC(@"SLEEP_TIMER_ENTRY_BOTH")]), 0),
             YMToggle(YMLOC(@"HIDE_AUTOPLAY"), YMLOC(@"HIDE_AUTOPLAY_DESC"), HideAutoPlayToggle),
             YMToggle(YMLOC(@"HIDE_FULL_VID_TITLE"), YMLOC(@"HIDE_FULL_VID_TITLE_DESC"), HideFullvidTitle),
@@ -384,6 +388,9 @@ static NSArray<YMSettingsItem *> *YMPreferencesItems(void) {
             YMToggle(YMLOC(@"DISABLES_ENGAGE_PANEL"), YMLOC(@"DISABLES_ENGAGE_PANEL_DESC"), DisablesEngagementPanel),
     ];
     YMRegisterSettingsGroup(YMLOC(@"PLAYER"), playerItems);
+
+    // Picture in Picture (searchable; opened from the Player group's nav row)
+    YMRegisterSettingsGroup(YMLOC(@"PICTURE_IN_PICTURE"), pipItems);
 
     // Shorts
     NSArray<YMSettingsItem *> *shortsItems = @[

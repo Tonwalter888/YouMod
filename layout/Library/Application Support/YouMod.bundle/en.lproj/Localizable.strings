@@ -689,6 +689,8 @@
 "SB_SHOW_DURATION_DESC" = "Display the total video duration excluding skippable segments.";
 "SB_SHOW_FULL_VIDEO_LABEL" = "Show full video label";
 "SB_SHOW_FULL_VIDEO_LABEL_DESC" = "Display a banner when the video is labeled with a full-video category (e.g. Exclusive Access).";
+"SB_RESHOW_HIGHLIGHT" = "Reshow highlight pill at start";
+"SB_RESHOW_HIGHLIGHT_DESC" = "Show the \"Highlight available\" pill again whenever playback returns to the start of the video.";
 "SB_CATEGORIES_HEADER" = "Segment categories";
 
 "SB_ACTION_DISABLE" = "Disable";
@@ -847,3 +849,14 @@
 "QUEUE_NEED_PLAYBACK" = "Play any video once, then retry";
 "QUEUE_NO_FORMATS" = "No downloadable formats";
 "QUEUE_LIVE" = "Live streams can't be downloaded";
+
+"PICTURE_IN_PICTURE" = "Picture in Picture";
+"PICTURE_IN_PICTURE_DESC" = "Picture-in-picture playback settings";
+"PIP_BUTTON" = "PiP";
+"ENABLE_PIP" = "Enable PiP";
+"ENABLE_PIP_DESC" = "Enable native picture-in-picture playback. App restart is required.";
+"DISABLES_PIP_MINIPLAYER" = "Disable PiP in miniplayer";
+"DISABLES_PIP_MINIPLAYER_DESC" = "Disable PiP while a video plays in the miniplayer.";
+"NONBACKGROUND_PIP" = "Non-backgroundable PiP";
+"NONBACKGROUND_PIP_DESC" = "Enable PiP for videos that can't play in the background.";
+"PIP_UNAVAILABLE" = "Picture-in-picture isn't available for this video";

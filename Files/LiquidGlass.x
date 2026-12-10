@@ -153,18 +153,6 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
 }
 %end
 
-@interface YTNavigationBar : UINavigationBar
-- (YTQTMButton *)leftBarButtonItemCustomView;
-@end
-
-%hook YTNavigationBar
-- (void)didMoveToWindow {
-    %orig;
-    YTQTMButton *button = self.leftBarButtonItemCustomView;
-    if (button) YouModApplyLiquidGlassToView(button, YES);
-}
-%end
-
 %hook YTSearchViewController
 - (void)viewWillAppear:(BOOL)animated {
     %orig;

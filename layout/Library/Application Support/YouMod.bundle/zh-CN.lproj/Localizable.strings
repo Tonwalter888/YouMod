@@ -595,6 +595,8 @@
 "SB_SHOW_DURATION_DESC" = "显示不含可跳过片段的总视频时长。";
 "SB_SHOW_FULL_VIDEO_LABEL" = "显示整段视频标签";
 "SB_SHOW_FULL_VIDEO_LABEL_DESC" = "当视频被标记为覆盖整段视频的类别（如 Exclusive Access）时显示横幅。";
+"SB_RESHOW_HIGHLIGHT" = "Reshow highlight pill at start";
+"SB_RESHOW_HIGHLIGHT_DESC" = "Show the \"Highlight available\" pill again whenever playback returns to the start of the video.";
 "SB_CATEGORIES_HEADER" = "片段分类";
 
 "SB_ACTION_DISABLE" = "禁用";
@@ -805,3 +807,14 @@
 
 "HIDE_SHORTS_HISTORY" = "Hide Shorts in History";
 "HIDE_SHORTS_HISTORY_DESC" = "Also removes the Shorts shelf from the History tab. Requires \"Hide Shorts shelf\".";
+
+"PICTURE_IN_PICTURE" = "Picture in Picture";
+"PICTURE_IN_PICTURE_DESC" = "Picture-in-picture playback settings";
+"PIP_BUTTON" = "PiP";
+"ENABLE_PIP" = "Enable PiP";
+"ENABLE_PIP_DESC" = "Enable native picture-in-picture playback. App restart is required.";
+"DISABLES_PIP_MINIPLAYER" = "Disable PiP in miniplayer";
+"DISABLES_PIP_MINIPLAYER_DESC" = "Disable PiP while a video plays in the miniplayer.";
+"NONBACKGROUND_PIP" = "Non-backgroundable PiP";
+"NONBACKGROUND_PIP_DESC" = "Enable PiP for videos that can't play in the background.";
+"PIP_UNAVAILABLE" = "Picture-in-picture isn't available for this video";

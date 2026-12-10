@@ -11,6 +11,7 @@ static const void *kYMToastListKey = &kYMToastListKey;
 static const void *kYMToastBottomKey = &kYMToastBottomKey;
 static const void *kYMToastPersistentKey = &kYMToastPersistentKey;
 static const NSUInteger kYMToastMaxTransient = 3;
+static const CGFloat kYMToastBottomInset = 24.0;
 static const CGFloat kYMToastSpacing = 8.0;
 static const CGFloat kYMToastSpacingLarge = 16.0;   // above taller toasts (download progress)
 
@@ -40,7 +41,7 @@ static CGFloat YMToastHeight(UIView *v) {
 
 static void YMToastApplyPositions(UIView *parent) {
     NSArray<UIView *> *list = [YMToastList(parent) copy];
-    CGFloat cursor = 12.0;
+    CGFloat cursor = kYMToastBottomInset;
     for (NSInteger pass = 0; pass < 2; pass++) {
         for (UIView *v in list) {   // oldest lowest
             BOOL persistent = [objc_getAssociatedObject(v, kYMToastPersistentKey) boolValue];
@@ -83,7 +84,7 @@ void YMToastPresent(UIView *parent, UIView *toast, BOOL persistent, NSArray<NSLa
     objc_setAssociatedObject(toast, kYMToastPersistentKey, @(persistent), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     [parent addSubview:toast];
     [list addObject:toast];
-    NSLayoutConstraint *bottom = [toast.bottomAnchor constraintEqualToAnchor:parent.safeAreaLayoutGuide.bottomAnchor constant:-12.0];
+    NSLayoutConstraint *bottom = [toast.bottomAnchor constraintEqualToAnchor:parent.safeAreaLayoutGuide.bottomAnchor constant:-kYMToastBottomInset];
     objc_setAssociatedObject(toast, kYMToastBottomKey, bottom, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     [NSLayoutConstraint activateConstraints:[constraints arrayByAddingObject:bottom]];
 
