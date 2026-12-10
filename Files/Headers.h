@@ -398,6 +398,7 @@
 #define AutoFeedMute @"YouModAutoFeedMute"
 // PiP (PiP.x)
 #define EnablePiP @"YouModEnablePiP"
+#define PiPButtonOnly @"YouModPiPButtonOnly"
 #define DisablePipMiniplayer @"YouModDisablesPipMiniplayer"
 #define NonBackgroundPip @"YouModNonBackgroundablePip"
 // Shorts

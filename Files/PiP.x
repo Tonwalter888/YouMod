@@ -96,18 +96,19 @@ static void YMActivatePiP(YTPlayerViewController *player) {
 
 %end
 
-// PiP starts from the overlay button only: never by dismissing the app. YouTube
-// passes an argument to appWillResignActive: on older builds and none on newer
-// ones, so both selectors are hooked.
+// With "PiP button only" on (the default), PiP starts from the overlay button
+// only: never by dismissing the app. YouTube passes an argument to
+// appWillResignActive: on older builds and none on newer ones, so both selectors
+// are hooked.
 %hook YTPlayerPIPController
 
 - (void)appWillResignActive:(id)arg {
-    if (!YMFromUser) return;
+    if (IS_ENABLED(PiPButtonOnly) && !YMFromUser) return;
     %orig;
 }
 
 - (void)appWillResignActive {
-    if (!YMFromUser) return;
+    if (IS_ENABLED(PiPButtonOnly) && !YMFromUser) return;
     %orig;
 }
 
@@ -149,9 +150,10 @@ static void YMActivatePiP(YTPlayerViewController *player) {
 
 - (void)activatePiPController {
     %orig;
+    BOOL buttonOnly = IS_ENABLED(PiPButtonOnly);
     AVPictureInPictureController *avpip = [self valueForKey:@"_pictureInPictureController"];
-    avpip.canStartPictureInPictureAutomaticallyFromInline = NO;
-    avpip.canStartAutomaticallyWhenEnteringBackground = NO;
+    if (buttonOnly) avpip.canStartPictureInPictureAutomaticallyFromInline = NO;
+    avpip.canStartAutomaticallyWhenEnteringBackground = !buttonOnly;
 }
 
 // Newer delegate signatures forward to YouTube's own playback helpers.
@@ -176,9 +178,10 @@ static void YMActivatePiP(YTPlayerViewController *player) {
 
 - (void)activatePiPController {
     %orig;
+    BOOL buttonOnly = IS_ENABLED(PiPButtonOnly);
     AVPictureInPictureController *avpip = [self valueForKey:@"_pictureInPictureController"];
-    avpip.canStartPictureInPictureAutomaticallyFromInline = NO;
-    avpip.canStartAutomaticallyWhenEnteringBackground = NO;
+    if (buttonOnly) avpip.canStartPictureInPictureAutomaticallyFromInline = NO;
+    avpip.canStartAutomaticallyWhenEnteringBackground = !buttonOnly;
 }
 
 %new(B@:@)
@@ -222,6 +225,7 @@ static void YMActivatePiP(YTPlayerViewController *player) {
 NSArray<YMSettingsItem *> *YMPiPSettingsItems(void) {
     return @[
         YMToggle(LOC(@"ENABLE_PIP"), LOC(@"ENABLE_PIP_DESC"), EnablePiP),
+        [YMToggle(LOC(@"PIP_BUTTON_ONLY"), LOC(@"PIP_BUTTON_ONLY_DESC"), PiPButtonOnly) visibleWhenBoolKey:EnablePiP],
         [YMToggle(LOC(@"DISABLES_PIP_MINIPLAYER"), LOC(@"DISABLES_PIP_MINIPLAYER_DESC"), DisablePipMiniplayer) visibleWhenBoolKey:EnablePiP],
         [YMToggle(LOC(@"NONBACKGROUND_PIP"), LOC(@"NONBACKGROUND_PIP_DESC"), NonBackgroundPip) visibleWhenBoolKey:EnablePiP],
     ];
@@ -232,7 +236,8 @@ NSArray<YMSettingsItem *> *YMPiPSettingsItems(void) {
 %ctor {
     [[NSUserDefaults standardUserDefaults] registerDefaults:@{
         EnablePiP: @YES,
-        DisablePipMiniplayer: @YES
+        DisablePipMiniplayer: @YES,
+        NonBackgroundPip: @YES
     }];
     YMOverlayButtonSpec *pipButton = [[YMOverlayButtonSpec alloc] init];
     pipButton.identifier = @"pip.video";

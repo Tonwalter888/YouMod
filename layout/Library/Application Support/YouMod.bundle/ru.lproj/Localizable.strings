@@ -816,4 +816,6 @@
 "DISABLES_PIP_MINIPLAYER_DESC" = "Disable PiP while a video plays in the miniplayer.";
 "NONBACKGROUND_PIP" = "Non-backgroundable PiP";
 "NONBACKGROUND_PIP_DESC" = "Enable PiP for videos that can't play in the background.";
+"PIP_BUTTON_ONLY" = "Use PiP button only";
+"PIP_BUTTON_ONLY_DESC" = "Start PiP only from the PiP button. When off, PiP can also start when the app goes to the background.";
 "PIP_UNAVAILABLE" = "Picture-in-picture isn't available for this video";

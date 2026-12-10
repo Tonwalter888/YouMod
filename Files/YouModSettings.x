@@ -2471,12 +2471,16 @@ static const void *kYMOverlayMoveInFlightKey = &kYMOverlayMoveInFlightKey;
     // These buttons are controlled by their own settings, so their switches are
     // locked. Set enabled explicitly (cells are reused) or a locked switch would
     // leave a regular button's toggle disabled.
+    // pip.video is locked while the PiP feature itself is disabled; its stored
+    // flag is kept intact so it returns when EnablePiP is turned back on.
+    BOOL isPipLocked = [buttonID isEqualToString:@"pip.video"] && !IS_ENABLED(EnablePiP);
     BOOL isExternallyManaged = [buttonID isEqualToString:@"download.video"]
         || [buttonID isEqualToString:@"sponsorblock.toggle"]
-        || [buttonID isEqualToString:@"sleep.timer"];
+        || [buttonID isEqualToString:@"sleep.timer"]
+        || isPipLocked;
     sw.enabled = !isExternallyManaged;
 
-    sw.on = enabled;
+    sw.on = isPipLocked ? NO : enabled;
     objc_setAssociatedObject(sw, kYMSwitchKeyAssoc, buttonID, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 
     UIImageSymbolConfiguration *arrowConfig = [UIImageSymbolConfiguration configurationWithPointSize:15 weight:UIImageSymbolWeightSemibold];
@@ -2490,6 +2494,12 @@ static const void *kYMOverlayMoveInFlightKey = &kYMOverlayMoveInFlightKey;
 - (void)buttonToggleChanged:(UISwitch *)sender {
     NSString *buttonID = objc_getAssociatedObject(sender, kYMSwitchKeyAssoc);
     if (!buttonID) return;
+
+    // Mirror the Manage Tabs download row: revert a locked switch and store nothing.
+    if ([buttonID isEqualToString:@"pip.video"] && !IS_ENABLED(EnablePiP)) {
+        sender.on = NO;
+        return;
+    }
 
     NSMutableDictionary *entry = nil;
     for (NSMutableDictionary *d in self.buttonData) {
