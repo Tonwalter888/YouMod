@@ -27,6 +27,7 @@
 
 @interface YTWatchViewController : UIViewController
 - (void)showPlaylistMiniBar;
+- (void)refreshEngagementPanelRenderersWithWatchNextResponse:(id)response;
 @end
 
 static NSString *YMPQLoc(NSString *key, NSString *fallback) {
@@ -35,40 +36,58 @@ static NSString *YMPQLoc(NSString *key, NSString *fallback) {
 }
 
 static NSString * const kYMPQChanged = @"YMPlayQueueChanged";
-static NSString * const kYMPQEntriesKey = @"YouModPlayQueueEntries";   // [{id, title}]
-static NSString * const kYMPQCurrentKey = @"YouModPlayQueueCurrent";
 
-static NSMutableArray<NSMutableDictionary *> *gEntries;   // upcoming only
-static NSString *gCurrentID;                               // queue entry now playing
-static NSDictionary *gCurrentEntry;                        // its {id, title, channel}, in memory only
+static NSMutableArray<NSMutableDictionary *> *gEntries;   // the whole queue; watched videos stay in it
+static NSString *gCurrentID;                               // the entry now playing
 static CFAbsoluteTime gLastAdvance;
 
 static void YMPQRefreshPanel(void);
 
 #pragma mark - Storage
 
+// The queue lasts as long as the app runs, like YouTube's own.
 static void YMPQLoad(void) {
     if (gEntries) return;
     gEntries = [NSMutableArray array];
-    NSArray *saved = [[NSUserDefaults standardUserDefaults] arrayForKey:kYMPQEntriesKey];
-    for (NSDictionary *e in saved)
-        if ([e isKindOfClass:NSDictionary.class] && [e[@"id"] isKindOfClass:NSString.class]) [gEntries addObject:[e mutableCopy]];
-    gCurrentID = [[NSUserDefaults standardUserDefaults] stringForKey:kYMPQCurrentKey];
     [[NSNotificationCenter defaultCenter] addObserverForName:kYMPQChanged object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) {
         YMPQRefreshPanel();
     }];
 }
 
-static void YMPQSave(void) {
-    NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
-    [d setObject:gEntries forKey:kYMPQEntriesKey];
-    if (gCurrentID) [d setObject:gCurrentID forKey:kYMPQCurrentKey]; else [d removeObjectForKey:kYMPQCurrentKey];
+static void YMPQChangedNow(void) {
     [[NSNotificationCenter defaultCenter] postNotificationName:kYMPQChanged object:nil];
 }
+
+// --- queue order ---
 
 static NSUInteger YMPQIndexOf(NSString *videoID) {
     return [gEntries indexOfObjectPassingTest:^BOOL(NSMutableDictionary *e, NSUInteger i, BOOL *stop) { return [e[@"id"] isEqualToString:videoID]; }];
 }
+
+// The row after the one playing
+static NSUInteger YMPQNextIndex(void) {
+    NSUInteger current = YMPQIndexOf(gCurrentID);
+    return current == NSNotFound ? 0 : current + 1;
+}
+
+// A video that isn't queued yet goes right after the one that was playing.
+static void YMPQMakeCurrent(NSString *videoID) {
+    if (YMPQIndexOf(videoID) == NSNotFound) [gEntries insertObject:[@{@"id": videoID} mutableCopy] atIndex:YMPQNextIndex()];
+    gCurrentID = videoID;
+}
+
+// "Play next" (op 2) or "Play last". An already queued video moves, the playing one stays put.
+static NSMutableDictionary *YMPQAdd(NSString *videoID, int op) {
+    NSUInteger existing = YMPQIndexOf(videoID);
+    if ([videoID isEqualToString:gCurrentID] && existing != NSNotFound) return gEntries[existing];
+    NSMutableDictionary *entry = existing != NSNotFound ? gEntries[existing] : [@{@"id": videoID} mutableCopy];
+    if (existing != NSNotFound) [gEntries removeObjectAtIndex:existing];
+    if (op == 2) [gEntries insertObject:entry atIndex:YMPQNextIndex()];
+    else [gEntries addObject:entry];
+    return entry;
+}
+
+// --- end of queue order ---
 
 static void YMPQFetchTitle(NSString *videoID) {
     NSString *watch = [NSString stringWithFormat:@"https://www.youtube.com/watch?v=%@", videoID];
@@ -84,7 +103,7 @@ static void YMPQFetchTitle(NSString *videoID) {
             if (i == NSNotFound) return;
             gEntries[i][@"title"] = title;
             if ([author isKindOfClass:NSString.class] && author.length) gEntries[i][@"channel"] = author;
-            YMPQSave();
+            YMPQChangedNow();
         });
     }] resume];
 }
@@ -102,7 +121,7 @@ static BOOL YMPQIsCasting(void) {
 
 static BOOL YMPQActive(void) {
     YMPQLoad();
-    return IS_ENABLED(PlayQueueWithoutPremium) && gEntries.count > 0 && !YMPQIsCasting();
+    return IS_ENABLED(PlayQueueWithoutPremium) && YMPQNextIndex() < gEntries.count && !YMPQIsCasting();
 }
 
 static void YMPQOpenVideo(NSString *videoID, id responder) {
@@ -127,31 +146,28 @@ static void YMPQOpenVideo(NSString *videoID, id responder) {
 // Plays the next queued video. Several YouTube callbacks fire for one finished
 // video, so automatic advances within 2s of the last one are swallowed.
 static BOOL YMPQAdvance(NSString *reason, BOOL manual) {
-    if (!YMPQActive()) return NO;
     CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
-    if (!manual && now - gLastAdvance < 2.0) {
+    // Checked first, so repeat callbacks don't fall through to autoplay after the last entry.
+    if (!manual && gEntries.count && now - gLastAdvance < 2.0) {
         NSLog(@"[YouMod] queue: %@ ignored, just advanced", reason);
         return YES;
     }
+    if (!YMPQActive()) return NO;
     gLastAdvance = now;
-    gCurrentEntry = [gEntries.firstObject copy];
-    NSString *next = gCurrentEntry[@"id"];
-    [gEntries removeObjectAtIndex:0];
+    NSString *next = gEntries[YMPQNextIndex()][@"id"];
     gCurrentID = next;
-    YMPQSave();
-    NSLog(@"[YouMod] queue: advancing (%@) to %@, %lu left", reason, next, (unsigned long)gEntries.count);
+    YMPQChangedNow();
+    NSLog(@"[YouMod] queue: advancing (%@) to %@", reason, next);
     YMPQOpenVideo(next, YouModCurrentPlayerViewController);
     return YES;
 }
 
 static void YMPQPlayEntryNow(NSUInteger index) {
     if (index >= gEntries.count) return;
-    gCurrentEntry = [gEntries[index] copy];
-    NSString *vid = gCurrentEntry[@"id"];
-    [gEntries removeObjectAtIndex:index];
+    NSString *vid = gEntries[index][@"id"];
     gCurrentID = vid;
     gLastAdvance = CFAbsoluteTimeGetCurrent();
-    YMPQSave();
+    YMPQChangedNow();
     NSLog(@"[YouMod] queue: playing %@ now from the queue sheet", vid);
     YMPQOpenVideo(vid, YouModCurrentPlayerViewController);
 }
@@ -264,20 +280,16 @@ static void YMPQHandleTap(int op, NSString *videoID, id fallbackResponder) {
     NSString *playing = [player respondsToSelector:@selector(currentVideoID)] ? [player currentVideoID] : nil;
     if (playing.length == 0) {
         NSLog(@"[YouMod] queue: nothing playing, starting %@ now", videoID);
-        gCurrentID = videoID;
-        gCurrentEntry = @{@"id": videoID};
+        YMPQMakeCurrent(videoID);
         gLastAdvance = CFAbsoluteTimeGetCurrent();
-        YMPQSave();
+        YMPQChangedNow();
         YMPQOpenVideo(videoID, [fallbackResponder respondsToSelector:@selector(parentResponder)] ? fallbackResponder : nil);
         return;
     }
-    NSUInteger existing = YMPQIndexOf(videoID);
-    NSMutableDictionary *entry = existing != NSNotFound ? gEntries[existing] : [@{@"id": videoID} mutableCopy];
-    if (existing != NSNotFound) [gEntries removeObjectAtIndex:existing];
-    if (op == 2) [gEntries insertObject:entry atIndex:0];
-    else [gEntries addObject:entry];
-    YMPQSave();
-    NSLog(@"[YouMod] queue: %@ %@ (moved: %d), %lu queued", op == 2 ? @"play next" : @"play last", videoID, existing != NSNotFound, (unsigned long)gEntries.count);
+    if (![player.parentViewController isKindOfClass:%c(YTInlineMutedPlaybackWatchViewController)]) YMPQMakeCurrent(playing);
+    NSMutableDictionary *entry = YMPQAdd(videoID, op);
+    YMPQChangedNow();
+    NSLog(@"[YouMod] queue: %@ %@, %lu in queue", op == 2 ? @"play next" : @"play last", videoID, (unsigned long)gEntries.count);
     if (!entry[@"title"]) YMPQFetchTitle(videoID);
     YouModSendSuccess(op == 2 ? YMPQLoc(@"PLAY_QUEUE_PLAYING_NEXT", @"Playing next") : YMPQLoc(@"PLAY_QUEUE_ADDED", @"Added to queue"));
 }
@@ -331,6 +343,18 @@ static void YMPQHandleTap(int op, NSString *videoID, id fallbackResponder) {
 - (void)didPressNext:(id)sender {
     if (YMPQAdvance(@"next button", YES)) return;
     %orig;
+}
+%end
+
+%hook YTWatchLayerViewController
+- (void)didDismissMiniBar {
+    %orig;
+    YMPQLoad();
+    if (!gEntries.count) return;
+    NSLog(@"[YouMod] queue: player closed, cleared %lu queued", (unsigned long)gEntries.count);
+    [gEntries removeAllObjects];
+    gCurrentID = nil;
+    YMPQChangedNow();
 }
 %end
 
@@ -444,24 +468,24 @@ static id YMPQPanelItem(NSDictionary *entry, BOOL selected) {
     return wrapper;
 }
 
-static id YMPQBuildPanel(NSDictionary *current) {
+static id YMPQBuildPanel(void) {
     id panel = YMPQMessage(@"YTIPlaylistPanelRenderer");
     NSMutableArray *contents = YMPQGet(panel, @"contentsArray");
     if (![contents isKindOfClass:NSMutableArray.class]) return nil;
-    NSMutableArray *all = [NSMutableArray arrayWithObject:current];
-    [all addObjectsFromArray:gEntries];
-    for (NSUInteger i = 0; i < all.count; i++) {
-        id item = YMPQPanelItem(all[i], i == 0);
+    NSUInteger current = YMPQIndexOf(gCurrentID);
+    if (current == NSNotFound) return nil;
+    for (NSUInteger i = 0; i < gEntries.count; i++) {
+        id item = YMPQPanelItem(gEntries[i], i == current);
         if (!item) return nil;
         [contents addObject:item];
     }
     NSString *title = YMPQLoc(@"PLAY_QUEUE", @"Queue");
-    NSString *count = [NSString stringWithFormat:YMPQLoc(@"PLAY_QUEUE_VIDEOS", @"%lu videos"), (unsigned long)all.count];
+    NSString *count = [NSString stringWithFormat:YMPQLoc(@"PLAY_QUEUE_VIDEOS", @"%lu videos"), (unsigned long)gEntries.count];
     YMPQSet(panel, @"title", title);
     YMPQSet(panel, @"titleText", YMPQText(title));
     YMPQSet(panel, @"shortBylineText", YMPQText(count));
-    YMPQSet(panel, @"currentIndex", @0);
-    YMPQSet(panel, @"localCurrentIndex", @0);
+    YMPQSet(panel, @"currentIndex", @(current));
+    YMPQSet(panel, @"localCurrentIndex", @(current));
     YMPQSet(panel, @"isInfinite", @NO);
     YMPQSet(panel, @"isEditable", @NO);
     return panel;
@@ -476,11 +500,8 @@ static void YMPQRememberInfo(NSString *vid, NSString *title, NSString *channel) 
     NSMutableDictionary *info = [NSMutableDictionary dictionaryWithObject:title forKey:@"title"];
     if (channel.length) info[@"channel"] = channel;
     gInfoCache[vid] = info;
-    if ([gCurrentEntry[@"id"] isEqualToString:vid]) {
-        NSMutableDictionary *e = [gCurrentEntry mutableCopy];
-        [e addEntriesFromDictionary:info];
-        gCurrentEntry = e;
-    }
+    NSUInteger i = YMPQIndexOf(vid);
+    if (i != NSNotFound) [gEntries[i] addEntriesFromDictionary:info];
 }
 
 // Last resort for the current row's title: oembed, then refresh the panel.
@@ -505,12 +526,11 @@ static void YMPQFetchCurrentInfo(NSString *vid) {
     }] resume];
 }
 
-// The current row's details: response endpoint metadata, the player's own
-// video details, earlier lookups, the stored queue entry, else oembed later.
-static NSDictionary *YMPQCurrentEntryFor(NSString *vid, id response) {
-    NSMutableDictionary *e = [NSMutableDictionary dictionaryWithObject:vid forKey:@"id"];
+static void YMPQFillCurrentInfo(NSString *vid, id response) {
+    NSUInteger index = YMPQIndexOf(vid);
+    if (index == NSNotFound) return;
+    NSMutableDictionary *e = gEntries[index];
     if (gInfoCache[vid]) [e addEntriesFromDictionary:gInfoCache[vid]];
-    if ([gCurrentEntry[@"id"] isEqualToString:vid]) [e addEntriesFromDictionary:gCurrentEntry];
     id endpoint = YMPQGet(YMPQGet(response, @"currentVideoEndpoint"), @"activeOnlineOrOfflineWatchEndpoint");
     NSString *title = YMPQGet(endpoint, @"videoTitle"), *owner = YMPQGet(endpoint, @"ownerDisplayName");
     if (![title isKindOfClass:NSString.class] || title.length == 0) {
@@ -530,20 +550,20 @@ static NSDictionary *YMPQCurrentEntryFor(NSString *vid, id response) {
     } else if (![e[@"title"] length]) {
         YMPQFetchCurrentInfo(vid);
     }
-    return e;
 }
 
 static BOOL YMPQInject(id response, NSString *vid) {
     id wrapper = YMPQPanelWrapper(response);
-    id panel = YMPQBuildPanel(YMPQCurrentEntryFor(vid, response));
+    YMPQMakeCurrent(vid);
+    YMPQFillCurrentInfo(vid, response);
+    id panel = YMPQBuildPanel();
     if (!wrapper || !panel || !YMPQSet(wrapper, @"playlist", panel)) return NO;
     return [response respondsToSelector:@selector(hasSingleColumnPlaylistPanelRenderer)] && [response hasSingleColumnPlaylistPanelRenderer];
 }
 
-// Show the panel for vid: something is queued, or vid is the queue's own
-// current entry (last queued video playing, like YouTube's queue).
-static BOOL YMPQWantsPanel(NSString *vid) {
-    return IS_ENABLED(PlayQueueWithoutPremium) && !YMPQIsCasting() && (gEntries.count > 0 || [vid isEqualToString:gCurrentID]);
+// Show the panel whenever there is a queue.
+static BOOL YMPQWantsPanel(void) {
+    return IS_ENABLED(PlayQueueWithoutPremium) && !YMPQIsCasting() && gEntries.count > 0;
 }
 
 static NSString *YMPQPlayingVideoID(void) {
@@ -572,23 +592,12 @@ static void YMPQPrepareResponse(id watchVC, id response) {
         return;
     }
 
-    gPreparing = YES;
-    NSUInteger queued = YMPQIndexOf(vid);
-    if (queued != NSNotFound) {
-        // Playing a queued video by other means (e.g. tapped in the panel): treat it as "play now".
-        gCurrentEntry = [gEntries[queued] copy];
-        [gEntries removeObjectAtIndex:queued];
-        gCurrentID = vid;
-        gLastAdvance = CFAbsoluteTimeGetCurrent();
-        YMPQSave();
-        NSLog(@"[YouMod] queue: %@ started from outside the queue, removed it", vid);
-    } else if (gCurrentID && ![vid isEqualToString:gCurrentID]) {
-        NSLog(@"[YouMod] queue: %@ is not from the queue, queue no longer current", vid);
-        gCurrentID = nil;
-        gCurrentEntry = nil;
-        YMPQSave();
+    if (gEntries.count) {
+        gPreparing = YES;
+        YMPQMakeCurrent(vid);
+        YMPQChangedNow();
+        gPreparing = NO;
     }
-    gPreparing = NO;
 
     BOOL hasReal = [response respondsToSelector:@selector(hasSingleColumnPlaylistPanelRenderer)] && [response hasSingleColumnPlaylistPanelRenderer];
     BOOL singleColumn = ![response respondsToSelector:@selector(hasSingleColumnWatchNextResultsRenderer)] || [response hasSingleColumnWatchNextResultsRenderer];
@@ -598,16 +607,26 @@ static void YMPQPrepareResponse(id watchVC, id response) {
     gWatchVC = watchVC;
     gWatchResponse = response;
     gWatchResponseVideoID = vid;
-    if (!YMPQWantsPanel(vid)) { NSLog(@"[YouMod] queue: panel skipped for %@ (%@)", vid, YMPQIsCasting() ? @"casting" : @"queue empty"); return; }
+    if (!YMPQWantsPanel()) { NSLog(@"[YouMod] queue: panel skipped for %@ (%@)", vid, YMPQIsCasting() ? @"casting" : @"queue empty"); return; }
     @try {
         if (YMPQInject(response, vid)) {
             gLastResponse = response;
             gLastResponseVideoID = vid;
-            NSLog(@"[YouMod] queue: injected panel for %@ with %lu items", vid, (unsigned long)gEntries.count + 1);
+            NSLog(@"[YouMod] queue: injected panel for %@ with %lu items", vid, (unsigned long)gEntries.count);
         } else NSLog(@"[YouMod] queue: panel injection failed for %@", vid);
     } @catch (NSException *ex) {
         NSLog(@"[YouMod] queue: panel injection threw for %@: %@", vid, ex);
     }
+}
+
+static void YMPQRegisterEngagementPanel(id watchVC, id playlistController, id response) {
+    NSMutableArray *panels = YMPQGet(response, @"engagementPanelsArray");
+    id panel = YMPQGet(playlistController, @"playlistEngagementPanelSupportedRenderers");
+    if (!panel || ![panels isKindOfClass:NSMutableArray.class] || ![watchVC respondsToSelector:@selector(refreshEngagementPanelRenderersWithWatchNextResponse:)]) return;
+    for (id other in panels)
+        if ([YMPQGet(YMPQGet(other, @"engagementPanelSectionListRenderer"), @"panelIdentifier") isEqual:@"engagement-panel-playlist"]) return;
+    [panels addObject:panel];
+    [watchVC refreshEngagementPanelRenderersWithWatchNextResponse:response];
 }
 
 // Rebuilds the visible panel after a queue change, or adds one to the current
@@ -615,17 +634,19 @@ static void YMPQPrepareResponse(id watchVC, id response) {
 static void YMPQRefreshPanel(void) {
     if (gPreparing) return;
     NSString *playing = YMPQPlayingVideoID();
-    if (!playing || !YMPQWantsPanel(playing)) return;
+    if (!playing || !YMPQWantsPanel()) return;
     id controller = gPanelController, response = gLastResponse;
     if (controller && response && [playing isEqualToString:gLastResponseVideoID]
         && [controller respondsToSelector:@selector(watchNextResponse)] && [controller watchNextResponse] == response) {
         if (![controller respondsToSelector:@selector(setPlaylistPanelRenderer:)] || ![controller respondsToSelector:@selector(refreshPlaylistCollectionViewController)]) return;
         @try {
-            id panel = YMPQBuildPanel(YMPQCurrentEntryFor(playing, response));
+            YMPQMakeCurrent(playing);
+            YMPQFillCurrentInfo(playing, response);
+            id panel = YMPQBuildPanel();
             if (!panel || !YMPQSet(YMPQPanelWrapper(response), @"playlist", panel)) { NSLog(@"[YouMod] queue: refresh failed to build panel"); return; }
             [controller setPlaylistPanelRenderer:panel];
             [controller refreshPlaylistCollectionViewController];
-            NSLog(@"[YouMod] queue: refreshed panel, %lu items", (unsigned long)gEntries.count + 1);
+            NSLog(@"[YouMod] queue: refreshed panel, %lu items", (unsigned long)gEntries.count);
         } @catch (NSException *ex) {
             NSLog(@"[YouMod] queue: refresh threw: %@", ex);
         }
@@ -649,9 +670,10 @@ static void YMPQRefreshPanel(void) {
         gLastResponse = pageResponse;
         gLastResponseVideoID = playing;
         [pc updateWithWatchNextResponse:pageResponse];
+        YMPQRegisterEngagementPanel(watchVC, pc, pageResponse);
         BOOL show = [pc shouldShowPlaylist];
         if (show) [watchVC showPlaylistMiniBar];
-        NSLog(@"[YouMod] queue: late panel for %@ via playlistPanelController updateWithWatchNextResponse: + showPlaylistMiniBar (shouldShowPlaylist %d), %lu items", playing, show, (unsigned long)gEntries.count + 1);
+        NSLog(@"[YouMod] queue: late panel for %@ via playlistPanelController updateWithWatchNextResponse: + showPlaylistMiniBar (shouldShowPlaylist %d), %lu items", playing, show, (unsigned long)gEntries.count);
     } @catch (NSException *ex) {
         NSLog(@"[YouMod] queue: late panel threw: %@", ex);
     }
@@ -687,12 +709,12 @@ static void YMPQRefreshPanel(void) {
     NSInteger f = from.item, t = to.item;
     NSLog(@"[YouMod] queue: intercepted panel move %ld -> %ld (no server edit)", (long)f, (long)t);
     if (f == t) return;
-    if (f >= 1 && f - 1 < (NSInteger)gEntries.count) {
-        NSInteger dest = MIN(MAX(t, 1) - 1, (NSInteger)gEntries.count - 1);   // row 0 is the playing video
-        NSMutableDictionary *e = gEntries[f - 1];
-        [gEntries removeObjectAtIndex:f - 1];
+    if (f >= 0 && f < (NSInteger)gEntries.count) {
+        NSInteger dest = MAX(0, MIN(t, (NSInteger)gEntries.count - 1));
+        NSMutableDictionary *e = gEntries[f];
+        [gEntries removeObjectAtIndex:f];
         [gEntries insertObject:e atIndex:dest];
-        NSLog(@"[YouMod] queue: panel moved %@ from %ld to %ld", e[@"id"], (long)f, (long)dest + 1);
+        NSLog(@"[YouMod] queue: panel moved %@ from %ld to %ld", e[@"id"], (long)f, (long)dest);
     }
     @try {
         if ([self respondsToSelector:@selector(moveEntryAtIndex:toIndex:)]) [self moveEntryAtIndex:f toIndex:t];
@@ -700,7 +722,7 @@ static void YMPQRefreshPanel(void) {
         NSLog(@"[YouMod] queue: panel local move threw: %@", ex);
     }
     // Save (and rebuild the panel) after the collection view finishes its move.
-    dispatch_async(dispatch_get_main_queue(), ^{ YMPQSave(); });
+    dispatch_async(dispatch_get_main_queue(), ^{ YMPQChangedNow(); });
 }
 %end
 
@@ -715,6 +737,19 @@ static void YMPQRefreshPanel(void) {
 static int gSwipeScope;
 static BOOL gRealSwipeEp2, gRealSwipeQueue;
 static const void *kYMPQSwipeCellKey = &kYMPQSwipeCellKey;
+static const void *kYMPQSwipeColorKey = &kYMPQSwipeColorKey;
+
+static void YMPQFixPlayingRow(UICollectionViewCell *cell) {
+    if (![objc_getAssociatedObject(cell, kYMPQSwipeCellKey) boolValue]) return;
+    UIView *slide = (UIView *)[(YTCollectionViewCell *)cell slideForActionsView];
+    UIColor *saved = objc_getAssociatedObject(cell, kYMPQSwipeColorKey);
+    if (cell.selected && slide.backgroundColor) {
+        objc_setAssociatedObject(cell, kYMPQSwipeColorKey, slide.backgroundColor, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        slide.backgroundColor = nil;
+    } else if (!cell.selected && saved && !slide.backgroundColor) {
+        slide.backgroundColor = saved;
+    }
+}
 
 static BOOL YMPQIsOurPanelSection(id section) {
     if (!gLastResponse || ![section isKindOfClass:NSClassFromString(@"YTPlaylistPanelSectionController")]) return NO;
@@ -755,7 +790,7 @@ static BOOL YMPQIsOurPanelSection(id section) {
 %hook YTPlaylistPanelProminentThumbnailVideoCell
 - (id)initWithFrame:(CGRect)frame {
     self = %orig;
-    if (self && gSwipeScope > 0 && !(gRealSwipeEp2 || gRealSwipeQueue)) {
+    if (self && gSwipeScope > 0) {
         objc_setAssociatedObject(self, kYMPQSwipeCellKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         NSLog(@"[YouMod] queue: swipe enabled on new panel cell %p", self);
     }
@@ -764,8 +799,13 @@ static BOOL YMPQIsOurPanelSection(id section) {
 // A cell created for our panel can later be reused for a real playlist row:
 // undo what setEntry: does when _enableSwipeToRemove is on, so the row behaves
 // as with the flags off (no swipe button, no right actions).
+- (void)updateColors {
+    %orig;
+    YMPQFixPlayingRow((UICollectionViewCell *)self);
+}
 - (void)setEntry:(id)entry {
     %orig;
+    YMPQFixPlayingRow((UICollectionViewCell *)self);
     if (![objc_getAssociatedObject(self, kYMPQSwipeCellKey) boolValue] || YMPQIsOurItem(entry) || gRealSwipeEp2 || gRealSwipeQueue) return;
     @try {
         YTSlideForActionsView *slide = [(YTCollectionViewCell *)self slideForActionsView];
@@ -795,10 +835,10 @@ static BOOL YMPQIsOurPanelSection(id section) {
     NSString *vid = YMPQGet(entry, @"videoId");
     NSUInteger i = [vid isKindOfClass:NSString.class] ? YMPQIndexOf(vid) : NSNotFound;
     NSLog(@"[YouMod] queue: intercepted panel swipe remove for %@ (no server edit)", vid);
-    if (i == NSNotFound) return;
+    if (i == NSNotFound || [vid isEqualToString:gCurrentID]) return;
     [gEntries removeObjectAtIndex:i];
     NSLog(@"[YouMod] queue: panel removed %@ (row %lu), %lu left", vid, (unsigned long)i + 1, (unsigned long)gEntries.count);
-    dispatch_async(dispatch_get_main_queue(), ^{ YMPQSave(); });   // rebuilds the panel
+    dispatch_async(dispatch_get_main_queue(), ^{ YMPQChangedNow(); });   // rebuilds the panel
 }
 %end
 
@@ -884,7 +924,7 @@ static BOOL YMPQIsOurPanelSection(id section) {
     if (gEntries.count == 0) return;
     [gEntries removeAllObjects];
     gCurrentID = nil;
-    YMPQSave();
+    YMPQChangedNow();
     NSLog(@"[YouMod] queue: cleared");
     [self.tableView reloadData];
 }
@@ -906,28 +946,34 @@ static BOOL YMPQIsOurPanelSection(id section) {
 - (UITableViewCell *)tableView:(UITableView *)tv cellForRowAtIndexPath:(NSIndexPath *)ip {
     YMPQCell *cell = [tv dequeueReusableCellWithIdentifier:@"entry" forIndexPath:ip];
     [cell configureWithEntry:gEntries[ip.row]];
+    cell.accessoryType = [gEntries[ip.row][@"id"] isEqualToString:gCurrentID] ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
     return cell;
 }
 
 - (void)tableView:(UITableView *)tv didSelectRowAtIndexPath:(NSIndexPath *)ip {
     [tv deselectRowAtIndexPath:ip animated:YES];
-    YMPQPlayEntryNow(ip.row);
+    if (![gEntries[ip.row][@"id"] isEqualToString:gCurrentID]) YMPQPlayEntryNow(ip.row);
     [self close];
 }
 
 - (UISwipeActionsConfiguration *)tableView:(UITableView *)tv trailingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)ip {
+    if ([gEntries[ip.row][@"id"] isEqualToString:gCurrentID]) return [UISwipeActionsConfiguration configurationWithActions:@[]];
     UIContextualAction *remove = [UIContextualAction contextualActionWithStyle:UIContextualActionStyleDestructive title:nil
                                                                       handler:^(UIContextualAction *a, UIView *v, void (^done)(BOOL)) {
         if (ip.row < (NSInteger)gEntries.count) {
             NSLog(@"[YouMod] queue: removed %@", gEntries[ip.row][@"id"]);
             [gEntries removeObjectAtIndex:ip.row];
             [tv deleteRowsAtIndexPaths:@[ip] withRowAnimation:UITableViewRowAnimationAutomatic];
-            YMPQSave();
+            YMPQChangedNow();
         }
         done(YES);
     }];
     remove.image = [UIImage systemImageNamed:@"trash"];
     return [UISwipeActionsConfiguration configurationWithActions:@[remove]];
+}
+
+- (UITableViewCellEditingStyle)tableView:(UITableView *)tv editingStyleForRowAtIndexPath:(NSIndexPath *)ip {
+    return [gEntries[ip.row][@"id"] isEqualToString:gCurrentID] ? UITableViewCellEditingStyleNone : UITableViewCellEditingStyleDelete;
 }
 
 - (BOOL)tableView:(UITableView *)tv canMoveRowAtIndexPath:(NSIndexPath *)ip { return YES; }
@@ -937,7 +983,7 @@ static BOOL YMPQIsOurPanelSection(id section) {
     [gEntries removeObjectAtIndex:from.row];
     [gEntries insertObject:e atIndex:to.row];
     NSLog(@"[YouMod] queue: moved %@ to %ld", e[@"id"], (long)to.row);
-    YMPQSave();
+    YMPQChangedNow();
 }
 
 - (void)tableView:(UITableView *)tv commitEditingStyle:(UITableViewCellEditingStyle)style forRowAtIndexPath:(NSIndexPath *)ip {
@@ -945,7 +991,7 @@ static BOOL YMPQIsOurPanelSection(id section) {
     NSLog(@"[YouMod] queue: removed %@", gEntries[ip.row][@"id"]);
     [gEntries removeObjectAtIndex:ip.row];
     [tv deleteRowsAtIndexPaths:@[ip] withRowAnimation:UITableViewRowAnimationAutomatic];
-    YMPQSave();
+    YMPQChangedNow();
 }
 
 @end
