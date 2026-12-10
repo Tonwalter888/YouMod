@@ -367,17 +367,22 @@ jobs:
             icon_arg="-k custom_icon.png"
           fi
           cyan -i youtube.ipa -o stage.ipa -uwef *.deb -n "${{ inputs.display_name }}" -b ${{ inputs.bundle_id }} $icon_arg
-
-      # The load commands injected by cyan (one per dylib) can exceed the padding of
-      # YouTube's Mach-O header (code starts at 0x4000) and overwrite its code -> SIGILL at launch.
-      # We measure the room left; if it is negative, we replace all injected dylibs with
-      # a single one (TweakLoader.dylib) that loads them at startup, and we restore the overwritten code.
+          
       - name: Check Mach-O header room (compact if needed)
         run: |
           python3 YouMod/tools/machohdr.py check \
             ytextracted/Payload/YouTube.app/YouTube \
             stage.ipa \
             "YouMod_${{ env.YT_VERSION }}_v${{ env.YOUMOD_VERSION }}.ipa"
+
+      - name: Remove App Store DRM leftovers (SC_Info)
+        run: |
+          ipa="YouMod_${{ env.YT_VERSION }}_v${{ env.YOUMOD_VERSION }}.ipa"
+          zip -d "$ipa" 'Payload/*.app/SC_Info/*' || [ $? -eq 12 ] # 12: nothing to remove
+          if unzip -Z1 "$ipa" | grep -qE '^Payload/[^/]+\.app/SC_Info/'; then
+            echo "::error::SC_Info is still in $ipa"
+            exit 1
+          fi
 
       - name: Create a Draft Release
         uses: softprops/action-gh-release@v3
