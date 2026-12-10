@@ -287,7 +287,6 @@
 "DEARROW_THUMBNAILS" = "DeArrow thumbnails";
 "DEARROW_THUMBNAILS_DESC" = "Replace video thumbnails with DeArrow thumbnails or random-time screenshots.";
 "AISLIST_SCREEN" = "AI channel filter";
-"AISLIST_SCREEN_DESC" = "Hide videos from channels flagged by the AiSList community list.";
 "AISLIST_BLOCKLIST" = "Blocklist: high confidence";
 "AISLIST_WARNLIST" = "Warnlist: moderate confidence";
 "AISLIST_HIDE_HOME" = "Hide videos in Home";
@@ -525,6 +524,9 @@
 "TABBAR" = "Tab bar";
 "DEFAULT_TAB" = "Default startup tab";
 "FORSTED_TAB_BAR" = "Translucent tab bar";
+"TAB_BAR_STYLE" = "Tab bar style";
+"TAB_BAR_FLOATING" = "Floating";
+"TAB_BAR_REGULAR" = "Regular";
 "HIDDEN_PIVOT_BAR" = "Hide tab bar when scrolling down";
 "ENABLED" = "Enabled";
 "HOME_TAB" = "Home";
@@ -554,6 +556,7 @@
 "FASHION_TAB" = "Fashion & Beauty";
 "LEARNING_TAB" = "Learning";
 "CHARTS_TAB" = "Charts";
+"DOWNLOADS_TAB" = "Downloads";
 "MANAGE_TABS" = "Manage tabs";
 "MANAGE_TABS_DESC" = "Reorder and toggle tabs";
 "TAB_REORDER_HINT" = "Drag to reorder. Toggle to show/hide.\nTab settings are also accessible by long-pressing the first tab in the tab bar.";

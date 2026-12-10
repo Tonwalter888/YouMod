@@ -219,7 +219,6 @@
 "DEARROW_THUMBNAILS" = "DeArrow thumbnails";
 "DEARROW_THUMBNAILS_DESC" = "Replace video thumbnails with DeArrow thumbnails or random-time screenshots.";
 "AISLIST_SCREEN" = "AI channel filter";
-"AISLIST_SCREEN_DESC" = "Hide videos from channels flagged by the AiSList community list.";
 "AISLIST_BLOCKLIST" = "Blocklist: high confidence";
 "AISLIST_WARNLIST" = "Warnlist: moderate confidence";
 "AISLIST_HIDE_HOME" = "Hide videos in Home";
@@ -457,6 +456,9 @@
 "TABBAR" = "Sekme çubuğu";
 "DEFAULT_TAB" = "Varsayılan başlangıç sekmesi";
 "FORSTED_TAB_BAR" = "Yarı saydam sekme çubuğu";
+"TAB_BAR_STYLE" = "Tab bar style";
+"TAB_BAR_FLOATING" = "Floating";
+"TAB_BAR_REGULAR" = "Regular";
 "HIDDEN_PIVOT_BAR" = "Hide tab bar when scrolling down";
 "ENABLED" = "Etkin";
 "HOME_TAB" = "Ana Sayfa";
@@ -486,6 +488,7 @@
 "FASHION_TAB" = "Moda ve Güzellik";
 "LEARNING_TAB" = "Öğrenme";
 "CHARTS_TAB" = "Charts";
+"DOWNLOADS_TAB" = "Downloads";
 "MANAGE_TABS" = "Sekmeleri yönet";
 "MANAGE_TABS_DESC" = "Sekmeleri yeniden sıralayın ve açıp kapatın";
 "TAB_REORDER_HINT" = "Yeniden sıralamak için sürükleyin. Göstermek/gizlemek için anahtarı kullanın.\\nSekme ayarlarına sekme çubuğundaki ilk sekmeye uzun basarak da erişilebilir.";

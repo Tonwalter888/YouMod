@@ -109,6 +109,7 @@ static NSString *ymTitleForTabID(NSString *tabID) {
 }
 
 static BOOL isNewYTTabbarLayout = NO;
+static const void *kYMTabIconOnlyKey = &kYMTabIconOnlyKey; // set on tabs we built
 static BOOL isGestureRegistered = NO;
 
 static YTIPivotBarSupportedRenderers *YouModNewTab(NSString *pivotID, NSString *title, int it) {
@@ -128,6 +129,7 @@ static YTIPivotBarSupportedRenderers *YouModNewTab(NSString *pivotID, NSString *
             [tab.pivotBarItemRenderer.title.runsArray addObject:name];
         }
     }
+    objc_setAssociatedObject(tab, kYMTabIconOnlyKey, @(isNewYTTabbarLayout), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     return tab;
 }
 
@@ -157,9 +159,29 @@ static NSArray *ymEffectiveTabOrder(void) {
     return savedOrder.count > 0 ? savedOrder : YMDefaultTabOrder();
 }
 
+static BOOL ymBarIsIconOnly(YTIPivotBarRenderer *renderer) {
+    for (YTIPivotBarSupportedRenderers *item in [renderer itemsArray]) {
+        NSString *pID = YMPivotIDOfItem(item);
+        if (!pID || [pID isEqualToString:@"FEuploads"] || objc_getAssociatedObject(item, kYMTabIconOnlyKey)) continue;
+        return item.pivotBarIconOnlyItemRenderer.pivotIdentifier.length > 0;
+    }
+    return renderer.backgroundStyle == 2;
+}
+
 static void YMApplyTabLayout(YTIPivotBarRenderer *renderer) {
-    isNewYTTabbarLayout = renderer.backgroundStyle == 2;
+    isNewYTTabbarLayout = ymBarIsIconOnly(renderer);
     NSMutableArray <YTIPivotBarSupportedRenderers *> *items = [renderer itemsArray];
+    // Rebuild any tab of ours that was made for the other layout.
+    BOOL (^isStale)(YTIPivotBarSupportedRenderers *) = ^BOOL(YTIPivotBarSupportedRenderers *item) {
+        NSNumber *iconOnly = objc_getAssociatedObject(item, kYMTabIconOnlyKey);
+        return iconOnly && iconOnly.boolValue != isNewYTTabbarLayout;
+    };
+    for (NSString *pID in [ymNativePivotItems() allKeys]) {
+        if (isStale(ymNativePivotItems()[pID])) [ymNativePivotItems() removeObjectForKey:pID];
+    }
+    [items removeObjectsAtIndexes:[items indexesOfObjectsPassingTest:^BOOL(YTIPivotBarSupportedRenderers *item, NSUInteger idx, BOOL *stop) {
+        return isStale(item);
+    }]];
     NSArray *savedOrder = ymEffectiveTabOrder();
     if (savedOrder.count > 0) {
         // Remember every item YouTube (or we) put in the bar, then look tabs up in that cache
@@ -187,7 +209,7 @@ static void YMApplyTabLayout(YTIPivotBarRenderer *renderer) {
             } else {
                 // Custom tab not in YouTube's default items — create it
                 NSInteger iconType = isDownloadTab ? 18 : ymIconTypeForTabID(tabID);
-                NSString *title = isDownloadTab ? @"YMDownloads" : ymTitleForTabID(tabID);
+                NSString *title = isDownloadTab ? LOC(@"DOWNLOADS_TAB") : ymTitleForTabID(tabID);
                 if (iconType > 0 && title) {
                     YTIPivotBarSupportedRenderers *newTab = YouModNewTab(pivotID, title, iconType);
                     if (newTab) {
@@ -210,7 +232,7 @@ static void YMApplyTabLayout(YTIPivotBarRenderer *renderer) {
             if ([YMPivotIDOfItem(item) isEqualToString:kYMLibraryPivotIdentifier]) { alreadyPresent = YES; break; }
         }
         if (!alreadyPresent) {
-            YTIPivotBarSupportedRenderers *libraryTab = YouModNewTab(kYMLibraryPivotIdentifier, @"YMDownloads", 18);
+            YTIPivotBarSupportedRenderers *libraryTab = YouModNewTab(kYMLibraryPivotIdentifier, LOC(@"DOWNLOADS_TAB"), 18);
             if (libraryTab) [items addObject:libraryTab];
         }
     }
@@ -227,6 +249,14 @@ static void YMApplyTabLayout(YTIPivotBarRenderer *renderer) {
 - (void)setRenderer:(YTIPivotBarRenderer *)renderer {
     YMApplyTabLayout(renderer);
     %orig(renderer);
+}
+%end
+
+// Floating or regular tab bar
+%hook YTColdConfig
+- (BOOL)mainAppCoreClientIosEnablePositionedFloatyBars {
+    NSInteger style = INTFORVAL(TabBarStyle);
+    return style == 0 ? %orig : style == 1;
 }
 %end
 
@@ -379,7 +409,7 @@ static BOOL isTabSelected = NO;
         [self cacheCurrentViewControllers];
         [self updateViewsWithSelectedPivotIdentifier:kYMLibraryPivotIdentifier];
         UIViewController *libraryVC = YouModDownloadLibraryViewController(self);
-        YTIPivotBarSupportedRenderers *item = [%c(YTIPivotBarRenderer) pivotSupportedRenderersWithBrowseId:kYMLibraryPivotIdentifier title:@"YMDownloads" iconType:18];
+        YTIPivotBarSupportedRenderers *item = [%c(YTIPivotBarRenderer) pivotSupportedRenderersWithBrowseId:kYMLibraryPivotIdentifier title:LOC(@"DOWNLOADS_TAB") iconType:18];
         [[self delegate] didTapPivotBarItem:item withViewControllers:@[libraryVC] animated:YES];
         return;
     }

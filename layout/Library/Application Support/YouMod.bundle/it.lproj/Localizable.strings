@@ -219,7 +219,6 @@
 "DEARROW_THUMBNAILS" = "DeArrow thumbnails";
 "DEARROW_THUMBNAILS_DESC" = "Replace video thumbnails with DeArrow thumbnails or random-time screenshots.";
 "AISLIST_SCREEN" = "AI channel filter";
-"AISLIST_SCREEN_DESC" = "Hide videos from channels flagged by the AiSList community list.";
 "AISLIST_BLOCKLIST" = "Blocklist: high confidence";
 "AISLIST_WARNLIST" = "Warnlist: moderate confidence";
 "AISLIST_HIDE_HOME" = "Hide videos in Home";
@@ -457,6 +456,9 @@
 "TABBAR" = "Barra delle schede";
 "DEFAULT_TAB" = "Scheda predefinita all'avvio";
 "FORSTED_TAB_BAR" = "Barra delle schede traslucida";
+"TAB_BAR_STYLE" = "Tab bar style";
+"TAB_BAR_FLOATING" = "Floating";
+"TAB_BAR_REGULAR" = "Regular";
 "HIDDEN_PIVOT_BAR" = "Hide tab bar when scrolling down";
 "ENABLED" = "Attivato";
 "HOME_TAB" = "Home";
@@ -486,6 +488,7 @@
 "FASHION_TAB" = "Moda e bellezza";
 "LEARNING_TAB" = "Apprendimento";
 "CHARTS_TAB" = "Charts";
+"DOWNLOADS_TAB" = "Downloads";
 "MANAGE_TABS" = "Gestisci schede";
 "MANAGE_TABS_DESC" = "Riordina e attiva/disattiva le schede";
 "TAB_REORDER_HINT" = "Trascina per riordinare. Attiva/disattiva per mostrare/nascondere.\nLe impostazioni delle schede sono accessibili anche tenendo premuto a lungo la prima scheda nella barra delle schede.";

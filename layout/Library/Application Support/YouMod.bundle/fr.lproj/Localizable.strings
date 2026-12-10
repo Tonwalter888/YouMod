@@ -219,7 +219,6 @@
 "DEARROW_THUMBNAILS" = "DeArrow thumbnails";
 "DEARROW_THUMBNAILS_DESC" = "Replace video thumbnails with DeArrow thumbnails or random-time screenshots.";
 "AISLIST_SCREEN" = "AI channel filter";
-"AISLIST_SCREEN_DESC" = "Hide videos from channels flagged by the AiSList community list.";
 "AISLIST_BLOCKLIST" = "Blocklist: high confidence";
 "AISLIST_WARNLIST" = "Warnlist: moderate confidence";
 "AISLIST_HIDE_HOME" = "Hide videos in Home";
@@ -457,6 +456,9 @@
 "TABBAR" = "Barre d'onglets";
 "DEFAULT_TAB" = "Onglet de démarrage par défaut";
 "FORSTED_TAB_BAR" = "Barre d'onglets translucide";
+"TAB_BAR_STYLE" = "Tab bar style";
+"TAB_BAR_FLOATING" = "Floating";
+"TAB_BAR_REGULAR" = "Regular";
 "HIDDEN_PIVOT_BAR" = "Hide tab bar when scrolling down";
 "ENABLED" = "Activé";
 "HOME_TAB" = "Accueil";
@@ -486,6 +488,7 @@
 "FASHION_TAB" = "Mode et beauté";
 "LEARNING_TAB" = "Savoirs & Cultures";
 "CHARTS_TAB" = "Charts";
+"DOWNLOADS_TAB" = "Downloads";
 "MANAGE_TABS" = "Gérer les onglets";
 "MANAGE_TABS_DESC" = "Réordonner et activer/désactiver les onglets";
 "TAB_REORDER_HINT" = "Glissez pour réordonner. Activez/désactivez pour afficher/masquer.\nLes paramètres d'onglets sont également accessibles en maintenant enfoncé le premier onglet de la barre.";

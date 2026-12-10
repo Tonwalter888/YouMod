@@ -32,6 +32,7 @@ typedef NS_ENUM(NSInteger, YMSubmenuKind) {
 @property (nonatomic, assign) BOOL opensPage; // YES -> row pushes another page, gets a disclosure chevron
 @property (nonatomic, assign) NSInteger iconType; // YT icon (YTIIcon type) shown leading; 0 = no icon
 @property (nonatomic, strong) NSString *bundleIcon; // YouMod bundle icon name (icons/old|new/<name>); takes precedence over iconType
+@property (nonatomic, strong) NSString *systemIcon; // SF Symbol name, for rows with no YT or bundle icon
 @property (nonatomic, strong) NSArray<NSNumber *> *segmentIcons;
 @property (nonatomic, strong) NSArray<NSString *> *segmentLabels;
 @property (nonatomic, strong) NSArray<UIImage *> *segmentImages;
@@ -69,6 +70,7 @@ typedef NS_ENUM(NSInteger, YMSubmenuKind) {
 // Chainable row styling
 - (instancetype)withIconType:(NSInteger)iconType;
 - (instancetype)withBundleIcon:(NSString *)name;
+- (instancetype)withSystemIcon:(NSString *)name;
 - (instancetype)withSubmenuItems:(NSArray<YMSettingsItem *> *)items kind:(NSInteger)kind;
 
 // Evaluation

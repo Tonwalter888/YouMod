@@ -219,7 +219,6 @@
 "DEARROW_THUMBNAILS" = "DeArrow thumbnails";
 "DEARROW_THUMBNAILS_DESC" = "Replace video thumbnails with DeArrow thumbnails or random-time screenshots.";
 "AISLIST_SCREEN" = "AI channel filter";
-"AISLIST_SCREEN_DESC" = "Hide videos from channels flagged by the AiSList community list.";
 "AISLIST_BLOCKLIST" = "Blocklist: high confidence";
 "AISLIST_WARNLIST" = "Warnlist: moderate confidence";
 "AISLIST_HIDE_HOME" = "Hide videos in Home";
@@ -457,6 +456,9 @@
 "TABBAR" = "Thanh tab";
 "DEFAULT_TAB" = "Tab mặc định khi mở ứng dụng";
 "FORSTED_TAB_BAR" = "Thanh tab bán trong suốt";
+"TAB_BAR_STYLE" = "Tab bar style";
+"TAB_BAR_FLOATING" = "Floating";
+"TAB_BAR_REGULAR" = "Regular";
 "HIDDEN_PIVOT_BAR" = "Hide tab bar when scrolling down";
 "ENABLED" = "Đã bật";
 "HOME_TAB" = "Trang chủ";
@@ -486,6 +488,7 @@
 "FASHION_TAB" = "Thời trang & Làm đẹp";
 "LEARNING_TAB" = "Học tập";
 "CHARTS_TAB" = "Charts";
+"DOWNLOADS_TAB" = "Downloads";
 "MANAGE_TABS" = "Quản lý tab";
 "MANAGE_TABS_DESC" = "Sắp xếp lại và bật/tắt các tab";
 "TAB_REORDER_HINT" = "Kéo để sắp xếp lại. Bật/tắt để hiện/ẩn.\nCài đặt tab cũng có thể truy cập bằng cách nhấn giữ lâu tab đầu tiên trên thanh tab.";

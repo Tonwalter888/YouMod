@@ -98,6 +98,7 @@ static NSArray<YMSettingsItem *> *YMTabBarItems(void) {
     return @[
         YMImageSegment(YMLOC(@"DEFAULT_TAB"), DefaultTab, defaultTabImages, 0),
         YMTextSegment(YMLOC(@"FORSTED_TAB_BAR"), UseFrostedTabBar, (@[YMLOC(@"DEFAULT"),YMLOC(@"ENABLED"), YMLOC(@"DISABLED")]), 0),
+        YMTextSegment(YMLOC(@"TAB_BAR_STYLE"), TabBarStyle, (@[YMLOC(@"DEFAULT"), YMLOC(@"TAB_BAR_FLOATING"), YMLOC(@"TAB_BAR_REGULAR")]), 0),
         [YMTextSegment(YMLOC(@"HIDDEN_PIVOT_BAR"), HiddenPivotBar, (@[YMLOC(@"DEFAULT"), YMLOC(@"ENABLED"), YMLOC(@"DISABLED")]), 0) visibleWhen:^BOOL(NSUserDefaults *defaults) {
             return ![YMHelpers isPad]; // iPhone layout only
         }],
@@ -288,9 +289,6 @@ static NSArray<YMSettingsItem *> *YMPreferencesItems(void) {
             YMToggle(YMLOC(@"HIDE_SEARCH_HISTORY"), YMLOC(@"HIDE_SEARCH_HISTORY_DESC"), HideSearchHis),
             YMToggle(YMLOC(@"HIDE_SPONSOR_BUTTON"), YMLOC(@"HIDE_SPONSOR_BUTTON_DESC"), HideSponsorButton),
             YMToggle(YMLOC(@"DEARROW_THUMBNAILS"), YMLOC(@"DEARROW_THUMBNAILS_DESC"), DeArrowEnabled),
-            YMNavAction(YMLOC(@"AISLIST_SCREEN"), YMLOC(@"AISLIST_SCREEN_DESC"), ^(UIViewController *vc) {
-                YMOpenGroupFromHost(vc, YMLOC(@"AISLIST_SCREEN"), YouModAiSListSettingsItems(), YMSubmenuKindSettings);
-            }),
     ];
     YMRegisterSettingsGroup(YMLOC(@"FEED"), feedItems);
 
@@ -489,6 +487,10 @@ static NSArray<YMSettingsItem *> *YMPreferencesItems(void) {
     NSArray<YMSettingsItem *> *prefItems = YMPreferencesItems();
     YMRegisterSettingsGroup(YMLOC(@"PERFER_HEADER"), prefItems);
 
+    // AI channel filter, its own section on the home page.
+    NSArray<YMSettingsItem *> *aiSListItems = YouModAiSListSettingsItems();
+    YMRegisterSettingsGroup(YMLOC(@"AISLIST_SCREEN"), aiSListItems);
+
     // ---- Custom YouMod home page ----
     // Cached here; the "YouMod" cell tap pushes it. Section rows are tall icon rows,
     // then the Developer block and Preferences.
@@ -506,6 +508,7 @@ static NSArray<YMSettingsItem *> *YMPreferencesItems(void) {
     [homeItems addObject:[[YMNavAction(YMLOC(@"TABBAR"), nil, nil) withSubmenuItems:tabbarItems kind:YMSubmenuKindSettings] withIconType:66]];
     [homeItems addObject:[[YMNavAction(YMLOC(@"MISCELLANEOUS"), nil, nil) withSubmenuItems:miscItems kind:YMSubmenuKindSettings] withIconType:1101]];
     [homeItems addObject:[[YMNavAction(@"SponsorBlock", nil, nil) withSubmenuItems:nil kind:YMSubmenuKindSponsorBlock] withIconType:610]];
+    [homeItems addObject:[[YMNavAction(YMLOC(@"AISLIST_SCREEN"), nil, nil) withSubmenuItems:aiSListItems kind:YMSubmenuKindSettings] withSystemIcon:@"sparkles"]];
     [homeItems addObject:[[YMNavAction(YMLOC(@"PERFER_HEADER"), nil, nil) withSubmenuItems:prefItems kind:YMSubmenuKindSettings] withIconType:530]];
 
     // Developer block (GitHub).

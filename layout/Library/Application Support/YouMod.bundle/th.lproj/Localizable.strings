@@ -219,7 +219,6 @@
 "DEARROW_THUMBNAILS" = "ภาพขนาดย่อ DeArrow";
 "DEARROW_THUMBNAILS_DESC" = "แทนที่ภาพขนาดย่อวิดีโอด้วยภาพขนาดย่อ DeArrow หรือภาพหน้าจอจากเวลาสุ่ม";
 "AISLIST_SCREEN" = "AI channel filter";
-"AISLIST_SCREEN_DESC" = "Hide videos from channels flagged by the AiSList community list.";
 "AISLIST_BLOCKLIST" = "Blocklist: high confidence";
 "AISLIST_WARNLIST" = "Warnlist: moderate confidence";
 "AISLIST_HIDE_HOME" = "Hide videos in Home";
@@ -457,6 +456,9 @@
 "TABBAR" = "แท็บนำทาง";
 "DEFAULT_TAB" = "แท็บเริ่มต้น";
 "FORSTED_TAB_BAR" = "แท็บโปร่งใส";
+"TAB_BAR_STYLE" = "Tab bar style";
+"TAB_BAR_FLOATING" = "Floating";
+"TAB_BAR_REGULAR" = "Regular";
 "HIDDEN_PIVOT_BAR" = "ซ่อนแท็บนำทางเมื่อเลื่อนลง";
 "ENABLED" = "เปิดใช้งาน";
 "HOME_TAB" = "หน้าแรก";
@@ -486,6 +488,7 @@
 "FASHION_TAB" = "แฟชั่นและความงาม";
 "LEARNING_TAB" = "การเรียนรู้";
 "CHARTS_TAB" = "ชาร์ต";
+"DOWNLOADS_TAB" = "Downloads";
 "MANAGE_TABS" = "จัดการแท็บ";
 "MANAGE_TABS_DESC" = "จัดเรียงและเปิด/ปิดใช้งานแท็บ";
 "TAB_REORDER_HINT" = "ลากเพื่อจัดเรียงใหม่ เปิด/ปิดเพื่อแสดง/ซ่อน\nนอกจากนี้ การตั้งค่าแท็บยังสามารถเข้าถึงได้โดยการแตะแท็บแรกค้างไว้";

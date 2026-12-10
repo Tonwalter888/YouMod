@@ -691,7 +691,7 @@ static UIView *YouModFindMoreButton(UIView *view) {
 %hook YTReelTopBarView
 - (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {
     UIView *btn = [self viewWithTag:1501];
-    if (btn && !btn.hidden && btn.alpha > 0.01 && CGRectContainsPoint(CGRectInset(btn.bounds, -10, -10), [btn convertPoint:point fromView:self])) return btn;
+    if (!self.hidden && self.alpha > 0.01 && btn && !btn.hidden && btn.alpha > 0.01 && CGRectContainsPoint(CGRectInset(btn.bounds, -10, -10), [btn convertPoint:point fromView:self])) return btn;
     return %orig;
 }
 %end
@@ -752,11 +752,11 @@ static UIView *YouModFindMoreButton(UIView *view) {
         return;
     }
     if (dots) {
-        UIView *container = dots.superview;
-        if (downloadBtn.superview != container) [container addSubview:downloadBtn];
+        if (downloadBtn.superview != topView) [topView addSubview:downloadBtn];
         downloadBtn.hidden = NO;
-        downloadBtn.frame = CGRectMake(CGRectGetMinX(dots.frame), CGRectGetMinY(dots.frame) + 48, 24, 24);
-        [container bringSubviewToFront:downloadBtn];
+        CGRect dotsRect = [dots convertRect:dots.bounds toView:topView];
+        downloadBtn.frame = CGRectMake(CGRectGetMinX(dotsRect), CGRectGetMaxY(dotsRect) + 8, 40, 40);
+        [topView bringSubviewToFront:downloadBtn];
         return;
     }
     UIView *anchor = header ?: topView;

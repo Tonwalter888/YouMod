@@ -6,7 +6,6 @@ static const void *kASViewKey = &kASViewKey;
 - (void)didMoveToWindow {
     %orig;
     if (!self.window) return;
-    // YouModFilterVideoButtons(self, iden); not working well yet
     if (objc_getAssociatedObject(self, kASViewKey)) return;
     NSString *iden = self.accessibilityIdentifier;
     YouModApplyOLEDToDisplayView(self, iden);

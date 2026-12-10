@@ -219,7 +219,6 @@
 "DEARROW_THUMBNAILS" = "DeArrow thumbnails";
 "DEARROW_THUMBNAILS_DESC" = "Replace video thumbnails with DeArrow thumbnails or random-time screenshots.";
 "AISLIST_SCREEN" = "AI channel filter";
-"AISLIST_SCREEN_DESC" = "Hide videos from channels flagged by the AiSList community list.";
 "AISLIST_BLOCKLIST" = "Blocklist: high confidence";
 "AISLIST_WARNLIST" = "Warnlist: moderate confidence";
 "AISLIST_HIDE_HOME" = "Hide videos in Home";
@@ -457,6 +456,9 @@
 "TABBAR" = "标签栏";
 "DEFAULT_TAB" = "默认启动标签";
 "FORSTED_TAB_BAR" = "半透明标签栏";
+"TAB_BAR_STYLE" = "Tab bar style";
+"TAB_BAR_FLOATING" = "Floating";
+"TAB_BAR_REGULAR" = "Regular";
 "HIDDEN_PIVOT_BAR" = "Hide tab bar when scrolling down";
 "ENABLED" = "已启用";
 "HOME_TAB" = "首页";
@@ -486,6 +488,7 @@
 "FASHION_TAB" = "时尚与美妆";
 "LEARNING_TAB" = "学习";
 "CHARTS_TAB" = "Charts";
+"DOWNLOADS_TAB" = "Downloads";
 "MANAGE_TABS" = "管理标签";
 "MANAGE_TABS_DESC" = "重新排列和开关标签";
 "TAB_REORDER_HINT" = "拖拽以重新排列。开关以显示/隐藏。\n也可通过长按标签栏中的第一个标签来访问标签设置。";

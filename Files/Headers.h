@@ -433,6 +433,7 @@
 #define HideTabIndi @"YouModHideTabIndicators"
 #define HideTabLabels @"YouModHideTabLabels"
 #define UseFrostedTabBar @"YouModUseFrostedTabBar"
+#define TabBarStyle @"YouModTabBarStyle"
 #define HiddenPivotBar @"YouModHiddenPivotBar"
 // Miscellaneous
 #define LiquidGlass @"YouModEnablesLiquidGlass"
@@ -960,7 +961,6 @@ extern void YouModSetupDownloadGestures(_ASDisplayView *view, NSString *iden);
 extern void YouModHandleCommentLongPressAction(_ASDisplayView *view);
 extern void YouModHandlePostLongPressAction(_ASDisplayView *view);
 extern void YouModHandleDownloadButtonAction(_ASDisplayView *view);
-extern void YouModFilterVideoButtons(_ASDisplayView *view, NSString *iden);
 extern void YouModFilterShortsDisplayView(_ASDisplayView *view, NSString *iden);
 extern void YouModRemoveShortsPausedButtons(_ASDisplayView *view, NSString *iden);
 extern void YouModApplyOLEDCollectionView(ASCollectionView *view, NSString *iden);

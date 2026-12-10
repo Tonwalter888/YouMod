@@ -219,7 +219,6 @@
 "DEARROW_THUMBNAILS" = "DeArrow thumbnails";
 "DEARROW_THUMBNAILS_DESC" = "Replace video thumbnails with DeArrow thumbnails or random-time screenshots.";
 "AISLIST_SCREEN" = "Фильтр ИИ-каналов";
-"AISLIST_SCREEN_DESC" = "Скрывает видео каналов, отмеченных сообществом в списке AiSList.";
 "AISLIST_BLOCKLIST" = "Чёрный список: высокая уверенность";
 "AISLIST_WARNLIST" = "Список подозрительных: средняя уверенность";
 "AISLIST_HIDE_HOME" = "Скрывать видео на главной";
@@ -457,6 +456,9 @@
 "TABBAR" = "Панель вкладок";
 "DEFAULT_TAB" = "Вкладка при запуске";
 "FORSTED_TAB_BAR" = "Полупрозрачная панель вкладок";
+"TAB_BAR_STYLE" = "Стиль панели вкладок";
+"TAB_BAR_FLOATING" = "Плавающая";
+"TAB_BAR_REGULAR" = "Обычная";
 "HIDDEN_PIVOT_BAR" = "Hide tab bar when scrolling down";
 "ENABLED" = "Включено";
 "HOME_TAB" = "Главная";
@@ -486,6 +488,7 @@
 "FASHION_TAB" = "Мода и красота";
 "LEARNING_TAB" = "Обучение";
 "CHARTS_TAB" = "Charts";
+"DOWNLOADS_TAB" = "Загрузки";
 "MANAGE_TABS" = "Управление вкладками";
 "MANAGE_TABS_DESC" = "Изменение порядка и видимости вкладок";
 "TAB_REORDER_HINT" = "Перетащите, чтобы изменить порядок. Переключите, чтобы показать/скрыть.\nНастройки вкладок также доступны долгим нажатием на первую вкладку в панели вкладок.";

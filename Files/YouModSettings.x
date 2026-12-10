@@ -202,6 +202,11 @@
     return self;
 }
 
+- (instancetype)withSystemIcon:(NSString *)name {
+    self.systemIcon = name;
+    return self;
+}
+
 - (instancetype)withBundleIcon:(NSString *)name {
     self.bundleIcon = name;
     return self;
@@ -1220,11 +1225,14 @@ static UIImage *YMGrayCircle(CGFloat diameter) {
         if (img) leadingIcon = [img imageWithTintColor:[self ymTextColor] renderingMode:UIImageRenderingModeAlwaysOriginal];
     } else if (item.iconType > 0) {
         leadingIcon = [YMHelpers ytIconImage:item.iconType useCustomColor:NO customColor:nil];
+    } else if (item.systemIcon.length > 0) {
+        UIImage *img = [UIImage systemImageNamed:item.systemIcon withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:18]];
+        leadingIcon = [img imageWithTintColor:[self ymTextColor] renderingMode:UIImageRenderingModeAlwaysOriginal];
     }
     if (leadingIcon) {
         UIImageView *iconView = [[UIImageView alloc] init];
         iconView.translatesAutoresizingMaskIntoConstraints = NO;
-        iconView.contentMode = UIViewContentModeScaleAspectFit;
+        iconView.contentMode = item.systemIcon ? UIViewContentModeCenter : UIViewContentModeScaleAspectFit;
         iconView.image = [leadingIcon imageFlippedForRightToLeftLayoutDirection];
         [cell.contentView addSubview:iconView];
         [NSLayoutConstraint activateConstraints:@[

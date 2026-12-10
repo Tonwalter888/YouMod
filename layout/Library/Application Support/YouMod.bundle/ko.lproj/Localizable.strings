@@ -219,7 +219,6 @@
 "DEARROW_THUMBNAILS" = "DeArrow thumbnails";
 "DEARROW_THUMBNAILS_DESC" = "Replace video thumbnails with DeArrow thumbnails or random-time screenshots.";
 "AISLIST_SCREEN" = "AI channel filter";
-"AISLIST_SCREEN_DESC" = "Hide videos from channels flagged by the AiSList community list.";
 "AISLIST_BLOCKLIST" = "Blocklist: high confidence";
 "AISLIST_WARNLIST" = "Warnlist: moderate confidence";
 "AISLIST_HIDE_HOME" = "Hide videos in Home";
@@ -457,6 +456,9 @@
 "TABBAR" = "탭 메뉴";
 "DEFAULT_TAB" = "기본 시작 탭";
 "FORSTED_TAB_BAR" = "반투명 탭 메뉴";
+"TAB_BAR_STYLE" = "Tab bar style";
+"TAB_BAR_FLOATING" = "Floating";
+"TAB_BAR_REGULAR" = "Regular";
 "HIDDEN_PIVOT_BAR" = "Hide tab bar when scrolling down";
 "ENABLED" = "켜짐";
 "HOME_TAB" = "홈";
@@ -486,6 +488,7 @@
 "FASHION_TAB" = "패션 & 뷰티";
 "LEARNING_TAB" = "교육";
 "CHARTS_TAB" = "Charts";
+"DOWNLOADS_TAB" = "Downloads";
 "MANAGE_TABS" = "탭 관리";
 "MANAGE_TABS_DESC" = "탭 순서 변경 및 켜기/끄기";
 "TAB_REORDER_HINT" = "드래그하여 순서를 변경하세요. 스위치로 표시 여부를 설정할 수 있습니다.\n탭바의 첫 번째 탭을 길게 눌러도 탭 설정에 접근할 수 있습니다.";
