@@ -180,8 +180,13 @@ void YouModFilterShortsDisplayView(_ASDisplayView *view, NSString *iden) {
         _ASDisplayView *maindpView = (_ASDisplayView *)dpView.superview;
         ASDisplayNode *mainNode = maindpView.keepalive_node;
         [mainNode removeYogaChild:node];
-    } else if (([iden isEqualToString:@"eml.animated_subscribe_button"] || [iden isEqualToString:@"eml.compact_subscribe_button"]) && IS_ENABLED(RemoveShortsSubButton)) {
-        view.hidden = YES;
+    } else if (IS_ENABLED(RemoveShortsSubButton)) {
+        if ([iden isEqualToString:@"eml.animated_subscribe_button"] || [iden isEqualToString:@"eml.compact_subscribe_button"]) {
+            view.hidden = YES;
+        } else if ([iden isEqualToString:@"eml.compact_avatar_subscribe_button"]) {
+            ASDisplayNode *node = ((_ASDisplayView *)view.superview).keepalive_node;
+            [node removeYogaChild:node.yogaChildren.lastObject];
+        }
     } else if ([iden isEqualToString:@"eml.shorts-video-title-new"] && IS_ENABLED(RemoveShortsVideoTitle)) {
         _ASDisplayView *title = view;
         for (int i=0; i<3; i++) title = (_ASDisplayView *)title.superview;
