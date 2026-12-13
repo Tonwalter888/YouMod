@@ -5,11 +5,10 @@ static NSString *const YouModLatestReleaseURL = @"https://github.com/Tonwalter88
 static const NSUInteger YouModReleaseNotesExcerptLength = 280;
 static BOOL YouModUpdateCheckInFlight = NO;
 
-// The nightly release body contains a line "Build <n> - <sha> - <commit subject>" (written by CI).
 static NSTextCheckingResult *YouModBuildLine(NSDictionary *release) {
     NSString *body = release[@"body"];
     if (![body isKindOfClass:[NSString class]]) return nil;
-    NSRegularExpression *re = [NSRegularExpression regularExpressionWithPattern:@"Build (\\d+) - ([0-9a-f]+) - (.*)" options:0 error:nil];
+    NSRegularExpression *re = [NSRegularExpression regularExpressionWithPattern:@"Version (\\d+\\.\\d+\\.\\d+-\\d+) - ([0-9a-f]+) - (.*)" options:0 error:nil];
     return [re firstMatchInString:body options:0 range:NSMakeRange(0, body.length)];
 }
 

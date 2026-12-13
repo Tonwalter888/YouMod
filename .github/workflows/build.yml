@@ -26,7 +26,6 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      VERSION: ${{ github.run_number }}
 
     steps:
       - name: Checkout YouMod
@@ -70,14 +69,22 @@ jobs:
       - name: Fix Theos od broken pipe issue
         run: sed -i 's/od -c "$i" | head/od -c "$i" 2>\/dev\/null | head/g' "$THEOS/bin/convert_xml_plist.sh"
 
+      # <UTC date>-<build number that day>, e.g. 2026.12.7-1. Each release is tagged v<version>.
+      - name: Pick version
+        run: |
+          today=$(date -u +%Y.%-m.%-d)
+          tags=$(git ls-remote --tags --refs "https://github.com/${{ github.repository }}" "v$today-*")
+          last=$(echo "$tags" | sed -n 's/.*-\([0-9]*\)$/\1/p' | sort -n | tail -1)
+          echo "VERSION=$today-$((${last:-0} + 1))" >> $GITHUB_ENV
+
       - name: Stamp version
         run: |
           cd YouMod
-          sed -i '' "s/^Version:.*/Version: $VERSION/" control
-          sed -i '' "s/#define YouModVersion @\".*\"/#define YouModVersion @\"$VERSION\"/" Files/Headers/YouMod.h
-          sed -i '' "s/#define YouModCommit @\".*\"/#define YouModCommit @\"$(git rev-parse HEAD)\"/" Files/Headers/YouMod.h
+          export SHA=$(git rev-parse HEAD)
+          perl -pi -e 's/^Version:.*/Version: $ENV{VERSION}/' control
+          perl -pi -e 's/(#define YouModVersion @")[^"]*/$1$ENV{VERSION}/; s/(#define YouModCommit @")[^"]*/$1$ENV{SHA}/' Files/Headers.h
           grep '^Version:' control
-          grep 'define YouMod\(Version\|Commit\)' Files/Headers/YouMod.h
+          grep 'define YouMod\(Version\|Commit\)' Files/Headers.h
 
       - name: Build YouMod
         run: |
@@ -115,6 +122,7 @@ jobs:
         run: |
           REPO=${{ github.repository }}
           SHA=$(git -C YouMod rev-parse HEAD)
+          gh api -X POST "repos/$REPO/git/refs" -f ref="refs/tags/v$VERSION" -f sha="$SHA"
           if gh release view nightly --repo "$REPO" >/dev/null 2>&1; then
             gh api -X PATCH "repos/$REPO/git/refs/tags/nightly" -f sha="$SHA" -F force=true
           else
@@ -129,7 +137,11 @@ jobs:
             '# Add our repository to your package manager!' \
             "[![Add repository to Sileo](https://img.shields.io/badge/Add%20repository%20to-Sileo-turquoise)](https://tonwalter888.github.io/youmod-repo/sileo.html) [![Add repository to Zebra](https://img.shields.io/badge/Add%20repository%20to-Zebra-white)](https://tonwalter888.github.io/youmod-repo/zebra.html)" \
             '' \
-            "Build $VERSION - ${SHA::7} - $(git -C YouMod log -1 --pretty=%s)")
+            "Version $VERSION - ${SHA::7} - $(git -C YouMod log -1 --pretty=%s)" \
+            '' \
+            '<!--' \
+            "Build ${{ github.run_number }} - ${SHA::7} - $(git -C YouMod log -1 --pretty=%s)" \
+            '-->')
           gh release edit nightly --repo "$REPO" --prerelease=false --notes "$NOTES"
 
       - name: Build APT repo

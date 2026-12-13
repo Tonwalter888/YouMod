@@ -2,16 +2,6 @@ name: Build IPA with tweaks
 on:
   workflow_dispatch:
     inputs:
-      repo:
-        description: 'Repository to build from'
-        required: true
-        default: 'Tonwalter888/YouMod'
-
-      branch:
-        description: 'Branch to build from'
-        required: true
-        default: 'main'
-
       ipa_url:
         description: "URL to the decrypted IPA file"
         default: ""
@@ -35,6 +25,12 @@ on:
         default: ""
         required: false
         type: string
+
+      ytuhd:
+        description: "Integrate YTUHD (NECESSARY ON PRE-A18 DEVICES!)"
+        default: true
+        required: false
+        type: boolean
 
       ryd:
         description: "Integrate Return-YouTube-Dislikes"
@@ -73,19 +69,19 @@ on:
         type: boolean
 
       volboost:
-        description: "Integrate VolumeBoostYT (Require iOS 16+)"
+        description: "Integrate VolumeBoostYT (Requires iOS 16+)"
         default: true
         required: false
         type: boolean
 
       minimalnav:
-        description: "Integrate MinimalNav (hides the tab bar, profile button next to search)"
+        description: "Integrate MinimalNav"
         default: false
         required: false
         type: boolean
 
       iosgridview:
-        description: "Integrate IOSGridView (two-column home feed like on iPad)"
+        description: "Integrate IOSGridView"
         default: false
         required: false
         type: boolean
@@ -105,26 +101,18 @@ jobs:
       - name: Hide Sensitive Inputs
         uses: levibostian/action-hide-sensitive-inputs@v1
         with:
-          exclude_inputs: bundle_id,display_name,icon_url,ryd,ytweaks,youslider,gonerino,demc,volboost,repo,branch,ytshare,minimalnav,iosgridview
+          exclude_inputs: bundle_id,display_name,icon_url,ryd,ytweaks,youslider,gonerino,demc,volboost,ytuhd,ytshare,minimalnav,iosgridview
 
-      - name: Install Dependencies
-        run: |
-          eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
-          brew install make ldid gnu-sed autoconf automake libtool pkg-config
-          echo "/home/linuxbrew/.linuxbrew/bin" >> $GITHUB_PATH
-          echo "$(brew --prefix make)/libexec/gnubin" >> $GITHUB_PATH
-          echo "THEOS=${{ github.workspace }}/theos" >> $GITHUB_ENV
-          
       - name: Install MEGA downloader
         if: ${{ startsWith(inputs.ipa_url, 'https://mega.nz/') }}
-        run: brew install megatools
+        run: /home/linuxbrew/.linuxbrew/bin/brew install megatools
 
       - name: Download IPA from Mega share link
         if: ${{ startsWith(inputs.ipa_url, 'https://mega.nz/') }}
         env:
           IPA_URL: ${{ inputs.ipa_url }}
         run: |
-          megadl --no-progress --path youtube.ipa "$IPA_URL"
+          /home/linuxbrew/.linuxbrew/bin/megadl --no-progress --path youtube.ipa "$IPA_URL"
 
       - name: Download IPA from direct URL
         if: ${{ !startsWith(inputs.ipa_url, 'https://mega.nz/') }}
@@ -158,60 +146,6 @@ jobs:
             exit 1
           fi
 
-      - name: Install Go
-        if: ${{ inputs.gonerino }}
-        run: brew install go
-
-      # Original from YTweaks
-      - name: Get tweaks commit
-        run: |
-          get_commit_hash() {
-            local repo_url=$1
-            git ls-remote "$repo_url" HEAD | awk '{print substr($1,1,7)}'
-          }
-          echo "THEOS_COMMIT=$(get_commit_hash "https://github.com/roothide/theos")" >> $GITHUB_ENV
-
-      - name: Cache Theos
-        id: cache-theos
-        uses: actions/cache@v6
-        with:
-          path: theos
-          key: 16.5-SDK-${{ env.THEOS_COMMIT }}
-
-      - name: Setup Theos
-        if: ${{ steps.cache-theos.outputs.cache-hit != 'true' }}
-        uses: Randomblock1/theos-action@v1
-        with:
-          theos-src: 'https://github.com/roothide/theos'
-          theos-sdks: 'https://github.com/Tonwalter888/iOS-16.5-SDK'
-          theos-sdks-branch: 'main'
-            
-      - name: Clone headers
-        run: |
-          if [ ! -d "$THEOS/include/YouTubeHeader" ]; then
-            git clone --quiet --depth=1 https://github.com/PoomSmart/YouTubeHeader.git "$THEOS/include/YouTubeHeader"
-          else
-            cd $THEOS/include/YouTubeHeader
-            git pull --quiet --force
-            cd ${{ github.workspace }}
-          fi
-          
-          if [ "${{ inputs.demc }}" = "true" ]; then
-            rm -fr "$THEOS/include/YTHeaders"
-            cp -r "$THEOS/include/YouTubeHeader" "$THEOS/include/YTHeaders"
-          fi
-          
-          if [ ! -d "$THEOS/include/PSHeader" ]; then
-            git clone --quiet --depth=1 https://github.com/PoomSmart/PSHeader.git "$THEOS/include/PSHeader"
-          else
-            cd $THEOS/include/PSHeader
-            git pull --quiet --force
-            cd ${{ github.workspace }}
-          fi
-
-      - name: Fix Theos od broken pipe issue
-        run: sed -i 's/od -c "$i" | head/od -c "$i" 2>\/dev\/null | head/g' "$THEOS/bin/convert_xml_plist.sh"
-
       - name: Install cyan
         run: |
           pipx install https://github.com/asdfzxcvbn/pyzule-rw/archive/main.zip
@@ -220,8 +154,7 @@ jobs:
       - name: Checkout YouMod
         uses: actions/checkout@v7
         with:
-          repository: ${{ inputs.repo }}
-          ref: ${{ inputs.branch }}
+          sparse-checkout: tools
           path: YouMod
 
       - name: Clone Open in YouTube (Safari Extension)
@@ -231,134 +164,38 @@ jobs:
           git sparse-checkout set --no-cone OpenYouTubeSafariExtension.appex
           git checkout --quiet
           mv *.appex ${{ github.workspace }}
-           
-      - name: Clone Return-YouTube-Dislikes
-        if: ${{ inputs.ryd }}
-        run: git clone --quiet --depth=1 https://github.com/PoomSmart/Return-YouTube-Dislikes.git
 
-      - name: Clone YouGroupSettings
-        run: git clone --quiet --depth=1 https://github.com/PoomSmart/YouGroupSettings.git
-           
-      - name: Clone UncappedAVPlayer
-        run: git clone --quiet --depth=1 https://github.com/PoomSmart/UncappedAVPlayer.git
-
-      - name: Clone DontEatMyContent
-        if: ${{ inputs.demc }}
-        run: git clone --quiet --depth=1 https://github.com/therealFoxster/DontEatMyContent.git
-
-      - name: Clone YouSlider
-        if: ${{ inputs.youslider }}
+      - name: Download prebuilt tweaks
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git clone --quiet --depth=1 https://github.com/PoomSmart/YouSlider.git
-          wget --no-verbose --quiet https://github.com/Tonwalter888/Tonwalter888.github.io/raw/refs/heads/main/debs/alderis.deb
-
-      - name: Clone YTweaks
-        if: ${{ inputs.ytweaks }}
-        run: git clone --quiet --depth=1 https://github.com/fosterbarnes/YTweaks.git
-
-      - name: Clone Gonerino
-        if: ${{ inputs.gonerino }}
-        run: git clone --quiet --depth=1 https://github.com/castdrian/Gonerino.git
-
-      - name: Clone youtube-native-share
-        if: ${{ inputs.ytshare }}
-        run: git clone --quiet --depth=1 https://github.com/jkhsjdhjs/youtube-native-share.git
-
-      - name: Clone VolumeBoostYT
-        if: ${{ inputs.volboost }}
-        run: git clone --quiet --depth=1 https://github.com/VasirakCalgux/VolumeBoostYT.git
-
-      - name: Clone MinimalNav
-        if: ${{ inputs.minimalnav }}
-        run: git clone --quiet --depth=1 https://github.com/TributeOne/MinimalNav.git
-
-      - name: Clone IOSGridView
-        if: ${{ inputs.iosgridview }}
-        run: git clone --quiet --depth=1 https://github.com/TributeOne/IOSGridView.git
-
-      - name: Build YouMod
-        run: |
-          cd YouMod
-          echo "YOUMOD_VERSION=$(grep '^Version:' control | cut -d ' ' -f2)" >> $GITHUB_ENV
-          make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
-          mv packages/*.deb ${{ github.workspace }}/youmod.deb
-
-      - name: Build Return-YouTube-Dislikes
-        if: ${{ inputs.ryd }}
-        run: |
-          cd Return-YouTube-Dislikes
-          make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
-          mv packages/*.deb ${{ github.workspace }}/ryd.deb
-
-      - name: Build YouGroupSettings
-        run: |
-          cd YouGroupSettings
-          make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
-          mv packages/*.deb ${{ github.workspace }}/ygs.deb
-
-      - name: Build UncappedAVPlayer
-        run: |
-          cd UncappedAVPlayer
-          make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless ARCHS=arm64
-          mv packages/*.deb ${{ github.workspace }}/uncapavplayer.deb
-
-      - name: Build DontEatMyContent
-        if: ${{ inputs.demc }}
-        run: |
-          cd DontEatMyContent
-          sed -i 's/-fobjc-arc/-fobjc-arc -fcommon/' Makefile
-          make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
-          mv packages/*.deb ${{ github.workspace }}/demc.deb
-
-      - name: Build YouSlider
-        if: ${{ inputs.youslider }}
-        run: |
-          cd YouSlider
-          make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
-          mv packages/*.deb ${{ github.workspace }}/youslider.deb
-
-      - name: Build YTweaks
-        if: ${{ inputs.ytweaks }}
-        run: |
-          cd YTweaks
-          make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
-          mv packages/*.deb ${{ github.workspace }}/ytweaks.deb
-          
-      - name: Build Gonerino
-        if: ${{ inputs.gonerino }}
-        run: |
-          cd Gonerino
-          make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
-          mv packages/*.deb ${{ github.workspace }}/gonerino.deb
-
-      - name: Build youtube-native-share
-        if: ${{ inputs.ytshare }}
-        run: |
-          cd youtube-native-share
-          git clone --quiet --depth=1 https://github.com/protocolbuffers/protobuf.git
-          make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless ARCHS=arm64
-          mv packages/*.deb ${{ github.workspace }}/ytnativeshare.deb
-
-      - name: Build VolumeBoostYT
-        if: ${{ inputs.volboost }}
-        run: |
-          cd VolumeBoostYT
-          make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless ARCHS=arm64
-          mv packages/*.deb ${{ github.workspace }}/volboostyt.deb
-
-      - name: Build MinimalNav
-        if: ${{ inputs.minimalnav }}
-        run: |
-          cd MinimalNav
-          make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
-          mv packages/*.deb ${{ github.workspace }}/minimalnav.deb
-
-      - name: Build IOSGridView
-        if: ${{ inputs.iosgridview }}
-        run: |
-          cd IOSGridView
-          make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
-          mv packages/*.deb ${{ github.workspace }}/iosgridview.deb
+          rel() { gh release download --repo "$1" --pattern "$2" --output "${{ github.workspace }}/$3"; }
+          apt() {
+            curl -fsSL "$1/Packages" | awk -v p="$2" '
+              /^Package:/ {pk=$2} /^Version:/ {v=$2} /^Architecture:/ {ar=$2}
+              /^Filename:/ && pk==p && ar=="iphoneos-arm64" {print v, $2}' | sort -V | tail -1 | cut -d' ' -f2 |
+              xargs -I{} curl -fsSL "$1/{}" -o "${{ github.workspace }}/$3"
+          }
+          ps() { apt https://poomsmart.github.io/repo "$@"; }
+          chariz() { apt https://repo.chariz.com "$@"; }
+          chariz com.ps.yougroupsettings ygs.deb
+          [ "${{ inputs.ryd }}" = true ] && chariz weeb.lillie.youtubedislikesreturn ryd.deb
+          ps com.ps.uncappedavplayer uncapavplayer.deb
+          [ "${{ inputs.ytuhd }}" = true ] && gh release download nightly --repo ZomkaDEV/YTUHD-builder --pattern '*_sideload.deb' --output ytuhd.deb
+          if [ "${{ inputs.youslider }}" = true ]; then
+            ps com.ps.youslider youslider.deb
+            curl -fsSL https://github.com/Tonwalter888/Tonwalter888.github.io/raw/refs/heads/main/debs/alderis.deb -o "${{ github.workspace }}/alderis.deb"
+          fi
+          [ "${{ inputs.demc }}" = true ] && rel therealFoxster/DontEatMyContent '*_iphoneos-arm64.deb' demc.deb
+          [ "${{ inputs.ytweaks }}" = true ] && rel fosterbarnes/YTweaks YTweaks-Rootless.deb ytweaks.deb
+          [ "${{ inputs.gonerino }}" = true ] && rel castdrian/Gonerino '*_iphoneos-arm64.deb' gonerino.deb
+          [ "${{ inputs.ytshare }}" = true ] && rel jkhsjdhjs/youtube-native-share '*_iphoneos-arm64.deb' ytnativeshare.deb
+          [ "${{ inputs.volboost }}" = true ] && rel irum0320/VolumeBoostYT '*_iphoneos-arm64.deb' volboostyt.deb
+          [ "${{ inputs.minimalnav }}" = true ] && rel TributeOne/MinimalNav '*-rootless.deb' minimalnav.deb
+          [ "${{ inputs.iosgridview }}" = true ] && rel TributeOne/IOSGridView '*-rootless.deb' iosgridview.deb
+          gh release download nightly --repo "${{ github.repository }}" --pattern '*_iphoneos-arm64.deb' --output youmod.deb
+          echo "YOUMOD_VERSION=$(dpkg-deb -f youmod.deb Version)" >> $GITHUB_ENV
+          ls -l ${{ github.workspace }}/*.deb
 
       - name: Inject Tweaks Into IPA
         run: |
@@ -378,7 +215,7 @@ jobs:
       - name: Remove App Store DRM leftovers (SC_Info)
         run: |
           ipa="YouMod_${{ env.YT_VERSION }}_v${{ env.YOUMOD_VERSION }}.ipa"
-          zip -d "$ipa" 'Payload/*.app/SC_Info/*' || [ $? -eq 12 ] # 12: nothing to remove
+          zip -d "$ipa" 'Payload/*.app/SC_Info/*' || [ $? -eq 12 ]
           if unzip -Z1 "$ipa" | grep -qE '^Payload/[^/]+\.app/SC_Info/'; then
             echo "::error::SC_Info is still in $ipa"
             exit 1
@@ -394,12 +231,4 @@ jobs:
 
       - name: Job Summary - Build Complete
         run: |
-          echo -e '### 🛠️ Build IPA with tweaks Complete!' >> $GITHUB_STEP_SUMMARY
-
-      - name: Job Summary - Output the Draft Release Link
-        run: |
-          echo -e '### 🚀 Draft Release\n\nDraft release has been created successfully! You can view your release here: https://github.com/${{ github.repository }}/releases' >> $GITHUB_STEP_SUMMARY     
-          
-      - name: Job Summary - Cleanup
-        run: |
-          echo -e '### 🧹 Cleanup\n\nYou can remove previous GitHub Actions run here: https://github.com/${{ github.repository }}/actions/workflows/delete-old-workflows-run.yml And if you want to delelte old draft releases you have then here: https://github.com/${{ github.repository }}/actions/workflows/delete-old-draft-releases.yml' >> $GITHUB_STEP_SUMMARY
+          echo -e '### Building the IPA with tweaks completed! Grab it from https://github.com/${{ github.repository }}/releases' >> $GITHUB_STEP_SUMMARY
