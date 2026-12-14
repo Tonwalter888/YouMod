@@ -212,7 +212,7 @@
 
 "FEED" = "Feed";
 "HIDE_SUBBAR" = "Hide subbar";
-"HIDE_SUBBAR_DESC" = "Hide subbar at the top of the feed.";
+"HIDE_SUBBAR_DESC" = "Hides the filter bar or tab row at the top of the feed.";
 "HIDE_HORI_SHELF" = "Remove horizontal feeds";
 "HIDE_HORI_SHELF_DESC" = "Removes all horizontal feeds (News, Continue Watching, Posts collection, etc.) from the feed, except Playables.";
 "HIDE_MUSIC_PLAYLISTS" = "Hide music playlist generator";
