@@ -72,32 +72,11 @@ static BOOL ymContains(NSData *data, const char *text) {
     return [data rangeOfData:[NSData dataWithBytesNoCopy:(void *)text length:strlen(text) freeWhenDone:NO] options:0 range:NSMakeRange(0, data.length)].location != NSNotFound;
 }
 
-// Like and dislike share one segmented entry; this drops just one half of it.
-static NSData *ymDropSegment(NSData *data, const char *drop, const char *keep, int depth) {
-    NSArray<NSArray *> *fields = ymFields(data);
-    if (!fields || depth > 8) return data;
-    NSMutableData *result = [NSMutableData data];
-    for (NSArray *field in fields) {
-        NSData *payload = field.count > 2 ? field[2] : nil;
-        if (payload && ymContains(payload, drop)) {
-            if (ymContains(payload, keep)) ymAppendMessage(result, [field[0] unsignedLongLongValue], ymDropSegment(payload, drop, keep, depth + 1));
-        } else {
-            [result appendData:field[1]];
-        }
-    }
-    return result;
-}
-
 // The entry to keep in the button list: unchanged, rewritten, or nil to remove it.
 static NSData *ymFilterEntry(NSData *entry, YMHiddenButtons hide) {
     BOOL like = ymContains(entry, "id.video.like.button");
     BOOL dislike = ymContains(entry, "id.video.dislike.button");
-    if (like && dislike) {
-        if (hide.like && hide.dislike) return nil;
-        if (hide.like) return ymDropSegment(entry, "id.video.like.button", "id.video.dislike.button", 0);
-        if (hide.dislike) return ymDropSegment(entry, "id.video.dislike.button", "id.video.like.button", 0);
-        return entry;
-    }
+    if (like && dislike) return hide.like && hide.dislike ? nil : entry;
     if ((like && hide.like) || (dislike && hide.dislike)) return nil;
     if (hide.share && ymContains(entry, "id.video.share.button")) return nil;
     if (hide.save && ymContains(entry, "id.video.add_to.button")) return nil;
@@ -153,6 +132,21 @@ static NSData *ymFilterButtons(NSData *data, YMHiddenButtons hide, int depth) {
 
 static YMHiddenButtons ymHidden;
 
+%group SingleSegment
+%hook ASDisplayNode
+- (void)insertYogaChild:(id)child atIndex:(NSUInteger)index {
+    %orig;
+    NSArray *children = self.yogaChildren;
+    if (children.count != 3) return;
+    ASDisplayNode *first = children[0], *divider = children[1], *last = children[2];
+    if (![first.accessibilityIdentifier isEqualToString:@"id.video.like.button"] ||
+        ![last.accessibilityIdentifier isEqualToString:@"id.video.dislike.button"]) return;
+    [self removeYogaChild:ymHidden.like ? first : last];
+    [self removeYogaChild:divider];
+}
+%end
+%end
+
 %hook YTIElementRenderer
 - (NSData *)elementData {
     NSData *data = %orig;
@@ -170,5 +164,8 @@ static YMHiddenButtons ymHidden;
     };
     if (ymHidden.like || ymHidden.dislike || ymHidden.share || ymHidden.save || ymHidden.download || ymHidden.clip || ymHidden.remix || ymHidden.liveChat) {
         %init;
+    }
+    if (ymHidden.like != ymHidden.dislike) {
+        %init(SingleSegment);
     }
 }
