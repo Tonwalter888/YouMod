@@ -1,9 +1,34 @@
 #import "Headers.h"
 
 // Hide Subbar
+@interface YTHeaderContentComboView : UIView
+@property (nonatomic, assign) BOOL ymHidChipBar;
+- (void)setFeedHeaderScrollMode:(int)mode;
+@end
+
 %hook YTHeaderContentComboView
-- (void)enableSubheaderBarWithView:(UIView *)view { if (!IS_ENABLED(HideSubbar)) %orig; }
-- (void)setFeedHeaderScrollMode:(int)mode { %orig(IS_ENABLED(HideSubbar) ? 0 : mode); }
+%property (nonatomic, assign) BOOL ymHidChipBar;
+- (void)enableSubheaderBarWithView:(UIView *)view {
+    if (!IS_ENABLED(HideSubbar) || [view isKindOfClass:%c(YTHomeTabTitlesView)]) {
+        %orig;
+        return;
+    }
+    self.ymHidChipBar = YES;
+    [self setFeedHeaderScrollMode:0];
+}
+- (void)setFeedHeaderScrollMode:(int)mode { %orig(self.ymHidChipBar ? 0 : mode); }
+%end
+
+%hook YTHomeTabTitlesView
+- (CGSize)sizeThatFits:(CGSize)size {
+    CGSize fit = %orig;
+    if (IS_ENABLED(HideSubbar)) fit.height = 0.5;
+    return fit;
+}
+- (void)layoutSubviews {
+    %orig;
+    if (IS_ENABLED(HideSubbar)) ((UIView *)self).hidden = YES;
+}
 %end
 
 // Hide voice search button
