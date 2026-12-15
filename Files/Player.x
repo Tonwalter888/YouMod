@@ -436,7 +436,10 @@ void YouModApplyPrevNextReplacement(YTMainAppControlsOverlayView *overlay) {
 
 static YTLabel *YouModPlayerBarDurationLabel(YTInlinePlayerBarContainerView *playerBar) {
     if ([playerBar respondsToSelector:@selector(durationLabel)]) return playerBar.durationLabel;
-    else if ([playerBar respondsToSelector:@selector(timestampGestureView)]) return playerBar.timestampGestureView.durationLabel;
+    else if ([playerBar respondsToSelector:@selector(timestampGestureView)]) {
+        WatchTimestampView *view = playerBar.timestampGestureView;
+        if ([view isKindOfClass:%c(WatchTimestampView)]) return view.durationLabel;
+    }
     return nil;
 }    
 
@@ -566,6 +569,7 @@ static YTLabel *YouModPlayerBarDurationLabel(YTInlinePlayerBarContainerView *pla
     NSString *safeSBTimeRemaining = SBTimeRemaining ?: @"";
 
     YTLabel *durationLabel2 = YouModPlayerBarDurationLabel(self);
+    if (!durationLabel2) return;
 
     NSString *labelText = durationLabel2.text ?: @"";
 
