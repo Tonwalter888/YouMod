@@ -426,6 +426,20 @@ void YouModApplyPrevNextReplacement(YTMainAppControlsOverlayView *overlay) {
     [YouModPrevNextReplacement applyToOverlay:overlay];
 }
 
+@interface WatchTimestampView : UIView
+@property (nonatomic, assign, readonly) YTLabel *durationLabel;
+@end
+
+@interface YTInlinePlayerBarContainerView ()
+@property (nonatomic, assign, readonly) WatchTimestampView *timestampGestureView;
+@end
+
+static YTLabel *YouModPlayerBarDurationLabel(YTInlinePlayerBarContainerView *playerBar) {
+    if ([playerBar respondsToSelector:@selector(durationLabel)]) return playerBar.durationLabel;
+    else if ([playerBar respondsToSelector:@selector(timestampGestureView)]) return playerBar.timestampGestureView.durationLabel;
+    return nil;
+}    
+
 %hook YTInlinePlayerBarContainerView
 %property (nonatomic, strong) NSString *endTimeString;
 - (void)didMoveToWindow {
@@ -501,7 +515,7 @@ void YouModApplyPrevNextReplacement(YTMainAppControlsOverlayView *overlay) {
 - (void)setPeekableViewVisible:(BOOL)visible {
     %orig;
     if (!IS_ENABLED(ShowExtraTimeRemaining) && !IS_ENABLED(SBShowDuration)) return;
-    YTLabel *dLabel = self.durationLabel;
+    YTLabel *dLabel = YouModPlayerBarDurationLabel(self);
     if (dLabel && self.endTimeString) {
         if (![dLabel.text isEqualToString:self.endTimeString]) {
             dLabel.text = self.endTimeString;
@@ -551,7 +565,7 @@ void YouModApplyPrevNextReplacement(YTMainAppControlsOverlayView *overlay) {
     NSString *safeRemainingTimeText = remainingTimeText ?: @"";
     NSString *safeSBTimeRemaining = SBTimeRemaining ?: @"";
 
-    YTLabel *durationLabel2 = self.durationLabel;
+    YTLabel *durationLabel2 = YouModPlayerBarDurationLabel(self);
 
     NSString *labelText = durationLabel2.text ?: @"";
 
