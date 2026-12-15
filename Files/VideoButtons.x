@@ -132,17 +132,28 @@ static NSData *ymFilterButtons(NSData *data, YMHiddenButtons hide, int depth) {
 
 static YMHiddenButtons ymHidden;
 
+static NSArray *ymSingleSegmentChildren(NSArray *children) {
+    if (children.count != 3) return nil;
+    ASDisplayNode *first = children[0], *last = children[2];
+    if (![first.accessibilityIdentifier isEqualToString:@"id.video.like.button"] ||
+        ![last.accessibilityIdentifier isEqualToString:@"id.video.dislike.button"]) return nil;
+    return @[ymHidden.like ? last : first];
+}
+
 %group SingleSegment
 %hook ASDisplayNode
 - (void)insertYogaChild:(id)child atIndex:(NSUInteger)index {
     %orig;
-    NSArray *children = self.yogaChildren;
-    if (children.count != 3) return;
-    ASDisplayNode *first = children[0], *divider = children[1], *last = children[2];
-    if (![first.accessibilityIdentifier isEqualToString:@"id.video.like.button"] ||
-        ![last.accessibilityIdentifier isEqualToString:@"id.video.dislike.button"]) return;
-    [self removeYogaChild:ymHidden.like ? first : last];
-    [self removeYogaChild:divider];
+    NSArray *children = [self.yogaChildren copy];
+    NSArray *kept = ymSingleSegmentChildren(children);
+    if (!kept) return;
+    for (id node in children) {
+        if (node != kept.firstObject) [self removeYogaChild:node];
+    }
+}
+// Re-render after tapping
+- (void)setYogaChildren:(NSArray *)children {
+    %orig(ymSingleSegmentChildren(children) ?: children);
 }
 %end
 %end
