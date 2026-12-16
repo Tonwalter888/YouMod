@@ -1,6 +1,8 @@
 #import "Headers.h"
 #import <objc/message.h>
 
+extern UIColor *YMOLEDDynamicColor(UIView *view, UIColor *lightColor);
+
 static const void *kYMLiquidGlassBackdropKey = &kYMLiquidGlassBackdropKey;
 
 // sdk check for older yt versions: below 26 there is no Liquid Glass, so
@@ -246,26 +248,6 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
 }
 %end
 
-// Action sheet: the panels stacked inside the sheet paint opaque backgrounds that
-// would cover its glass. Clear them (and keep them clear) so the glass shows through.
-%hook YTContextualWrapView
-- (void)setBackgroundColor:(UIColor *)color { %orig([UIColor clearColor]); }
-%end
-
-%hook YTDialogContainerScrollView
-- (void)setBackgroundColor:(UIColor *)color { 
-    [self avkit_setGlassBackgroundStyle:2];
-    %orig([UIColor clearColor]);
-}
-%end
-
-%hook GOODialogView
-- (void)setBackgroundColor:(UIColor *)color { 
-    if (![self.superview isKindOfClass:%c(YTAlertView)]) color = [UIColor clearColor];
-    %orig(color);
-}
-%end
-
 %hook GOOPopoverView
 - (void)setBackgroundColor:(UIColor *)color { %orig([UIColor clearColor]); }
 %end
@@ -275,10 +257,41 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
 %end
 %end
 
+// Shared dialog/sheet hooks for both Liquid Glass and OLEDTheme so each class is only hooked once.
+%group DialogAppearance
+%hook YTContextualWrapView
+- (void)setBackgroundColor:(UIColor *)color {
+    if (YouModLiquidGlassActive()) return %orig([UIColor clearColor]);
+    %orig(YMOLEDDynamicColor(self, [UIColor whiteColor]));
+}
+%end
+
+%hook YTDialogContainerScrollView
+- (void)setBackgroundColor:(UIColor *)color {
+    if (YouModLiquidGlassActive()) {
+        [self avkit_setGlassBackgroundStyle:2];
+        return %orig([UIColor clearColor]);
+    }
+    %orig(YMOLEDDynamicColor(self, [UIColor whiteColor]));
+}
+%end
+
+%hook GOODialogView
+- (void)setBackgroundColor:(UIColor *)color {
+    if (YouModLiquidGlassActive()) {
+        if (![self.superview isKindOfClass:%c(YTAlertView)]) color = [UIColor clearColor];
+        return %orig(color);
+    }
+    %orig(YMOLEDDynamicColor(self, [UIColor whiteColor]));
+}
+%end
+%end
+
 %ctor {
     [[NSUserDefaults standardUserDefaults] registerDefaults:@{
         LiquidGlass: @YES
     }];
     %init;
     if (YouModLiquidGlassActive()) %init(Glass);
+    if (YouModLiquidGlassActive() || IS_ENABLED(OLEDTheme)) %init(DialogAppearance);
 }
