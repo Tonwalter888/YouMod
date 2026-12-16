@@ -168,7 +168,6 @@
 #import "Headers/YTSlimStatusBarControllerImpl.h"
 #import "Headers/YTIPlayerCaptionsTrackListRenderer.h"
 #import "Headers/YTICaptionsSupportedRenderers.h"
-#import "Headers/YTIVideoWithContextRenderer.h"
 #import "Headers/YTDataUtils.h"
 #import "Headers/YCHAsyncLiveChatCollectionViewController.h"
 #import "Headers/YTStartupAnimationViewController.h"

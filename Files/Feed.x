@@ -59,14 +59,3 @@
     %orig(sections);
 }
 %end
-
-// Original (untranslated) titles: the server ships the original alongside the auto-translated one.
-%hook YTIVideoWithContextRenderer
-- (YTIFormattedString *)title {
-    if (IS_ENABLED(NoTranslatedTitles) && [self hasUntranslatedTitle]) {
-        YTIFormattedString *original = [self untranslatedTitle];
-        if (original) return original;
-    }
-    return %orig;
-}
-%end
