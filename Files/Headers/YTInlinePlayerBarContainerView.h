@@ -4,6 +4,7 @@
 #import "YTLabel.h"
 #import "YTPlayerBarProtocol.h"
 #import "YTQTMButton.h"
+#import "WatchTimestampView.h"
 
 @interface YTInlinePlayerBarContainerView : YTGlassContainerView
 @property (nonatomic, strong, readwrite) YTInlinePlayerBarView *playerBar; // Replaced by segmentablePlayerBar in newer versions
@@ -22,6 +23,7 @@
 - (void)didPressScrubber:(id)arg1;
 - (void)updateIconVisibilityAndLayout;
 - (CGFloat)scrubRangeForScrubX:(CGFloat)arg1;
+- (WatchTimestampView *)timestampGestureView;
 @end
 
 @class YTMainAppVideoPlayerOverlayViewController;

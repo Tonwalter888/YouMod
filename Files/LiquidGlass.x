@@ -16,6 +16,15 @@ BOOL YMHostBundleSupportsLiquidGlass(void) {
     return supported;
 }
 
+// Whether the liquid-glass feature is actually in play: the same condition that
+// loads the Glass group below. Shared so other theming (the OLED black theme)
+// can stay out of its way.
+BOOL YouModLiquidGlassActive(void) {
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    if ([defaults objectForKey:LiquidGlass] == nil) [defaults registerDefaults:@{LiquidGlass: @YES}];
+    return YMHostBundleSupportsLiquidGlass() && [defaults boolForKey:LiquidGlass];
+}
+
 static UIVisualEffect *YMCreateSystemBarGlassEffect(void) {
     Class glass = %c(UIGlassEffect);
     SEL selector = @selector(effectWithStyle:);
@@ -236,6 +245,31 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
     %orig;
 }
 %end
+
+// Action sheet: the panels stacked inside the sheet paint opaque backgrounds that
+// would cover its glass. Clear them (and keep them clear) so the glass shows through.
+%hook YTContextualWrapView
+- (void)setBackgroundColor:(UIColor *)color { %orig([UIColor clearColor]); }
+%end
+
+%hook YTDialogContainerScrollView
+- (void)setBackgroundColor:(UIColor *)color { 
+    [self avkit_setGlassBackgroundStyle:2];
+    %orig([UIColor clearColor]);
+}
+%end
+
+%hook GOODialogView
+- (void)setBackgroundColor:(UIColor *)color { %orig([UIColor clearColor]); }
+%end
+
+%hook GOOPopoverView
+- (void)setBackgroundColor:(UIColor *)color { %orig([UIColor clearColor]); }
+%end
+
+%hook YTActionSheetHeaderView
+- (void)setBackgroundColor:(UIColor *)color { %orig([UIColor clearColor]); }
+%end
 %end
 
 %ctor {
@@ -243,5 +277,5 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
         LiquidGlass: @YES
     }];
     %init;
-    if (YMHostBundleSupportsLiquidGlass() && IS_ENABLED(LiquidGlass)) %init(Glass);
+    if (YouModLiquidGlassActive()) %init(Glass);
 }

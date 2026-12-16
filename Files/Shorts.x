@@ -180,12 +180,13 @@ void YouModFilterShortsDisplayView(_ASDisplayView *view, NSString *iden) {
         _ASDisplayView *maindpView = (_ASDisplayView *)dpView.superview;
         ASDisplayNode *mainNode = maindpView.keepalive_node;
         [mainNode removeYogaChild:node];
-    } else if (IS_ENABLED(RemoveShortsSubButton)) {
+    } else if (IS_ENABLED(RemoveShortsSubButton) && [iden hasSuffix:@"_subscribe_button"] && [iden hasPrefix:@"eml."]) {
         if ([iden isEqualToString:@"eml.animated_subscribe_button"] || [iden isEqualToString:@"eml.compact_subscribe_button"]) {
             view.hidden = YES;
         } else if ([iden isEqualToString:@"eml.compact_avatar_subscribe_button"]) {
-            ASDisplayNode *node = ((_ASDisplayView *)view.superview).keepalive_node;
+            ASDisplayNode *node = ((_ASDisplayView *)view).keepalive_node;
             [node removeYogaChild:node.yogaChildren.lastObject];
+            [view setValue:nil forKey:@"_gestureRecognizers"];
         }
     } else if ([iden isEqualToString:@"eml.shorts-video-title-new"] && IS_ENABLED(RemoveShortsVideoTitle)) {
         _ASDisplayView *title = view;
@@ -207,8 +208,8 @@ void YouModFilterShortsDisplayView(_ASDisplayView *view, NSString *iden) {
         @try {
             desc = [[[no nodeController] performSelector:@selector(owningComponent)] description];
         } @catch (...) {}
-        if (desc != nil && (([desc containsString:@"participation_bar.eml"] && IS_ENABLED(RemoveShortsCommentBar))
-            || ([desc containsString:@"in_short_survey.eml"] && IS_ENABLED(HideSurveys)))) {
+        BOOL isCommentBar = [desc containsString:@"participation_bar.eml"] && IS_ENABLED(RemoveShortsCommentBar);
+        if (desc != nil && (isCommentBar || ([desc containsString:@"in_short_survey.eml"] && IS_ENABLED(HideSurveys)))) {
             ASDisplayNode *supNode = ((_ASDisplayView *)view.superview).keepalive_node;
             [supNode removeYogaChild:no];
         } else {
@@ -305,6 +306,16 @@ void YouModFilterShortsDisplayView(_ASDisplayView *view, NSString *iden) {
         }
     }
 }
+%new
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)otherGestureRecognizer {
+    if (gestureRecognizer == [self valueForKey:@"_pinchRecognizer"]) return NO;
+    return YES;
+}
+%new
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldBeRequiredToFailByGestureRecognizer:(UIGestureRecognizer *)otherGestureRecognizer {
+    if (gestureRecognizer == [self valueForKey:@"_pinchRecognizer"]) return YES;
+    return NO;
+}
 %end
 
 %hook YTReelFreeZoomOverlayView
@@ -362,4 +373,12 @@ void YouModFilterShortsDisplayView(_ASDisplayView *view, NSString *iden) {
     [YouModAppViewController() performSelector:@selector(showPivotBar)];
     [UIView animateWithDuration:0.3 animations:^{ self.overlayView.alpha = 1; }];
 }
+%end
+
+%hook YTAppViewController
+- (void)showPivotBar { if (!isShortsOnlyOn) %orig; }
+%end
+
+%hook YTAppViewControllerImpl
+- (void)showPivotBar { if (!isShortsOnlyOn) %orig; }
 %end

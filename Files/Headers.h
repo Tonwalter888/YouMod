@@ -89,6 +89,7 @@
 #import "Headers/GPBMessage.h"
 #import "Headers/YTWatchFloatingMiniplayerControlsBarView.h"
 #import "Headers/YTIGetMiniAppAdsResponse.h"
+#import "Headers/YTReelExperimentConfig.h"
 
 #import "Headers/YTReelNonVideoContentModel.h"
 #import "Headers/GOODialogView.h"
@@ -753,6 +754,7 @@ typedef NS_ENUM(NSUInteger, GestureSection) {
 - (UIViewController *)_viewControllerForAncestor;
 - (void)tuui_applyFlexibleSmallGlassBackground;
 - (void)tuui_applyFlexibleClearGlassWithShadowBackground;
+- (void)avkit_setGlassBackgroundStyle:(NSInteger)style;
 @end
 
 @interface UIKeyboard : UIView // Regular keyboard
@@ -974,8 +976,10 @@ extern void YouModRemoveShortsPausedButtons(_ASDisplayView *view, NSString *iden
 extern void YouModApplyOLEDCollectionView(ASCollectionView *view, NSString *iden);
 extern void YouModRemoveDrawerAds(YTELMViewController *self);
 extern void YouModRemoveFullscreenActionsButtons(YTELMViewController *controller);
-// LiquidGlass.x — whether the host app was built against an SDK with Liquid Glass (26+).
+// LiquidGlass.x — whether the host app was built against an SDK with Liquid Glass (26+),
+// and whether the liquid-glass feature is in play (host supports it + setting on).
 extern BOOL YMHostBundleSupportsLiquidGlass(void);
+extern BOOL YouModLiquidGlassActive(void);
 extern void YouModApplyLiquidGlassToView(UIView *view, BOOL arg);
 extern void YouModApplyFrostedPanelBackgroundToView(UIView *view);
 
