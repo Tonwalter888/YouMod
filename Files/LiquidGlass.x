@@ -260,7 +260,10 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
 %end
 
 %hook GOODialogView
-- (void)setBackgroundColor:(UIColor *)color { %orig([UIColor clearColor]); }
+- (void)setBackgroundColor:(UIColor *)color { 
+    if (![self.superview isKindOfClass:%c(YTAlertView)]) color = [UIColor clearColor];
+    %orig(color);
+}
 %end
 
 %hook GOOPopoverView

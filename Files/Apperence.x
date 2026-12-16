@@ -100,7 +100,7 @@ void YouModApplyOLEDCollectionView(ASCollectionView *view, NSString *iden) {
 
 %hook YTContextualWrapView
 - (void)setBackgroundColor:(UIColor *)color {
-    if (YouModLiquidGlassActive()) return %orig([UIColor clearColor]);
+    if (YouModLiquidGlassActive()) return %orig;
     color = [UIColor colorWithDynamicProvider:^UIColor * _Nonnull(UITraitCollection * _Nonnull traitCollection) {
         return [YMHelpers isDarkMode:self] ? [UIColor blackColor] : [UIColor whiteColor];
     }];
@@ -110,7 +110,7 @@ void YouModApplyOLEDCollectionView(ASCollectionView *view, NSString *iden) {
 
 %hook YTDialogContainerScrollView
 - (void)setBackgroundColor:(UIColor *)color {
-    if (YouModLiquidGlassActive()) return %orig([UIColor clearColor]);
+    if (YouModLiquidGlassActive()) return %orig;
     color = [UIColor colorWithDynamicProvider:^UIColor * _Nonnull(UITraitCollection * _Nonnull traitCollection) {
         return [YMHelpers isDarkMode:self] ? [UIColor blackColor] : [UIColor whiteColor];
     }];
@@ -120,7 +120,7 @@ void YouModApplyOLEDCollectionView(ASCollectionView *view, NSString *iden) {
 
 %hook GOODialogView
 - (void)setBackgroundColor:(UIColor *)color {
-    if (YouModLiquidGlassActive()) return %orig([UIColor clearColor]);
+    if (YouModLiquidGlassActive()) return %orig;
     color = [UIColor colorWithDynamicProvider:^UIColor * _Nonnull(UITraitCollection * _Nonnull traitCollection) {
         return [YMHelpers isDarkMode:self] ? [UIColor blackColor] : [UIColor whiteColor];
     }];
