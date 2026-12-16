@@ -1,5 +1,11 @@
 #import "Headers.h"
 
+UIColor *YMOLEDDynamicColor(UIView *view, UIColor *lightColor) {
+    return [UIColor colorWithDynamicProvider:^UIColor * _Nonnull(UITraitCollection * _Nonnull traitCollection) {
+        return [YMHelpers isDarkMode:view] ? [UIColor blackColor] : lightColor;
+    }];
+}
+
 %group OLEDTheme
 %hook YTColor
 + (UIColor *)black0 { return [UIColor blackColor]; }
@@ -26,55 +32,52 @@
 void YouModApplyOLEDToDisplayView(_ASDisplayView *view, NSString *iden) {
     BOOL glass = YouModLiquidGlassActive();
     UIViewController *controller = view._viewControllerForAncestor;
-    if (glass && ([controller isKindOfClass:%c(YTActionSheetDialogViewController)] || [controller isKindOfClass:%c(YTBottomSheetController)])) {
-        // Liquid glass: the action sheet's panels are transparent, so its content
-        // has to be too — otherwise the cells read as opaque cards on the glass.
+    if ([controller isKindOfClass:%c(YTActionSheetDialogViewController)] || [controller isKindOfClass:%c(YTBottomSheetController)]) {
         if ([view.superview.accessibilityIdentifier isEqualToString:@"eml.animated_subscribe_button"]) return;
-        view.backgroundColor = [UIColor clearColor];
+        if (glass) {
+            // Liquid glass: the action sheet's panels are transparent, so its content
+            // has to be too — otherwise the cells read as opaque cards on the glass.
+            view.backgroundColor = [UIColor clearColor];
+            return;
+        }
+        if (IS_ENABLED(OLEDTheme)) {
+            view.backgroundColor = YMOLEDDynamicColor(view, [UIColor clearColor]);
+        }
         return;
     }
     if (!IS_ENABLED(OLEDTheme)) return;
     if ([controller isKindOfClass:%c(YTRelatedVideosCollectionViewController)]) return;
-    NSSet *blackViews = [NSSet setWithObjects:
-        @"id.elements.components.comment_composer",
-        @"id.subs.subscriptions_channel_bar",
-        @"eml.cvr",
-        @"eml.vwc",
-        @"intro_dialog",
-        @"PAmedia_hub_device_picker.engagement_panel_header", nil
-    ];  
+    static NSSet *blackViews = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        blackViews = [NSSet setWithObjects:
+            @"id.elements.components.comment_composer",
+            @"id.subs.subscriptions_channel_bar",
+            @"eml.cvr",
+            @"eml.vwc",
+            @"intro_dialog",
+            @"PAmedia_hub_device_picker.engagement_panel_header", nil
+        ];
+    });
     if ([blackViews containsObject:iden]) {
-        view.backgroundColor = [UIColor colorWithDynamicProvider:^UIColor * _Nonnull(UITraitCollection * _Nonnull traitCollection) {
-            return [YMHelpers isDarkMode:view] ? [UIColor blackColor] : [UIColor clearColor];
-        }];
+        view.backgroundColor = YMOLEDDynamicColor(view, [UIColor clearColor]);
     } else if ([iden isEqualToString:@"id.elements.components.filter_chip_bar"]) {
-        UIColor *dynamicColor = [UIColor colorWithDynamicProvider:^UIColor * _Nonnull(UITraitCollection * _Nonnull traitCollection) {
-            return [YMHelpers isDarkMode:view] ? [UIColor blackColor] : [UIColor clearColor];
-        }];
+        UIColor *dynamicColor = YMOLEDDynamicColor(view, [UIColor clearColor]);
         view.backgroundColor = dynamicColor;
         view.superview.backgroundColor = dynamicColor;
-    } else if ([controller isKindOfClass:%c(YTActionSheetDialogViewController)] || [controller isKindOfClass:%c(YTBottomSheetController)]) {
-        if ([view.superview.accessibilityIdentifier isEqualToString:@"eml.animated_subscribe_button"]) return;
-        view.backgroundColor = [UIColor colorWithDynamicProvider:^UIColor * _Nonnull(UITraitCollection * _Nonnull traitCollection) {
-            return [YMHelpers isDarkMode:view] ? [UIColor blackColor] : [UIColor clearColor];
-        }];
     } else if ([iden isEqualToString:@"eml.live_chat_text_message"] && [controller isKindOfClass:%c(YCHAsyncLiveChatCollectionViewController)]) {
         YCHAsyncLiveChatCollectionViewController *con = (YCHAsyncLiveChatCollectionViewController *)controller;
         if ([con.view isKindOfClass:%c(YCHAsyncLiveChatImmersiveCollectionView)]) return;
-        view.backgroundColor = [UIColor colorWithDynamicProvider:^UIColor * _Nonnull(UITraitCollection * _Nonnull traitCollection) {
-            return [YMHelpers isDarkMode:view] ? [UIColor blackColor] : [UIColor whiteColor];
-        }];
+        view.backgroundColor = YMOLEDDynamicColor(view, [UIColor whiteColor]);
     } else {
         ELMNodeController *nodeCon = view.keepalive_node.nodeController;
         NSString *desc = nil;
         @try {
             desc = [[[nodeCon performSelector:@selector(parent)] performSelector:@selector(owningComponent)] description];
         } @catch (id ex) {}
-        if (desc != nil && ([desc containsString:@"live_chat_buy_flow_panel_header.eml"] 
+        if (desc != nil && ([desc containsString:@"live_chat_buy_flow_panel_header.eml"]
             || [desc containsString:@"missing_content_view.eml"])) {
-            view.backgroundColor = [UIColor colorWithDynamicProvider:^UIColor * _Nonnull(UITraitCollection * _Nonnull traitCollection) {
-                return [YMHelpers isDarkMode:view] ? [UIColor blackColor] : [UIColor clearColor];
-            }];
+            view.backgroundColor = YMOLEDDynamicColor(view, [UIColor clearColor]);
         } else {
             desc = nil;
             @try {
@@ -83,9 +86,7 @@ void YouModApplyOLEDToDisplayView(_ASDisplayView *view, NSString *iden) {
                 return;
             }
             if (desc != nil && [desc containsString:@"macro_markers_list_item.eml"]) {
-                view.backgroundColor = [UIColor colorWithDynamicProvider:^UIColor * _Nonnull(UITraitCollection * _Nonnull traitCollection) {
-                    return [YMHelpers isDarkMode:view] ? [UIColor blackColor] : [UIColor clearColor];
-                }];
+                view.backgroundColor = YMOLEDDynamicColor(view, [UIColor clearColor]);
             }
         }
     }
@@ -93,40 +94,8 @@ void YouModApplyOLEDToDisplayView(_ASDisplayView *view, NSString *iden) {
 
 void YouModApplyOLEDCollectionView(ASCollectionView *view, NSString *iden) {
     if (!IS_ENABLED(OLEDTheme) || ![iden isEqualToString:@"eml.chip_bar_collection"]) return;
-    view.backgroundColor = [UIColor colorWithDynamicProvider:^UIColor * _Nonnull(UITraitCollection * _Nonnull traitCollection) {
-        return [YMHelpers isDarkMode:view] ? [UIColor blackColor] : [UIColor clearColor];
-    }];
+    view.backgroundColor = YMOLEDDynamicColor(view, [UIColor clearColor]);
 }
-
-%hook YTContextualWrapView
-- (void)setBackgroundColor:(UIColor *)color {
-    if (YouModLiquidGlassActive()) return %orig;
-    color = [UIColor colorWithDynamicProvider:^UIColor * _Nonnull(UITraitCollection * _Nonnull traitCollection) {
-        return [YMHelpers isDarkMode:self] ? [UIColor blackColor] : [UIColor whiteColor];
-    }];
-    %orig(color);
-}
-%end
-
-%hook YTDialogContainerScrollView
-- (void)setBackgroundColor:(UIColor *)color {
-    if (YouModLiquidGlassActive()) return %orig;
-    color = [UIColor colorWithDynamicProvider:^UIColor * _Nonnull(UITraitCollection * _Nonnull traitCollection) {
-        return [YMHelpers isDarkMode:self] ? [UIColor blackColor] : [UIColor whiteColor];
-    }];
-    %orig(color);
-}
-%end
-
-%hook GOODialogView
-- (void)setBackgroundColor:(UIColor *)color {
-    if (YouModLiquidGlassActive()) return %orig;
-    color = [UIColor colorWithDynamicProvider:^UIColor * _Nonnull(UITraitCollection * _Nonnull traitCollection) {
-        return [YMHelpers isDarkMode:self] ? [UIColor blackColor] : [UIColor whiteColor];
-    }];
-    %orig(color);
-}
-%end
 
 %hook GOODialogContentView
 - (void)didMoveToWindow {
@@ -134,10 +103,7 @@ void YouModApplyOLEDCollectionView(ASCollectionView *view, NSString *iden) {
     for (UIView *sub in self.subviews) {
         if ([sub isKindOfClass:%c(YTELMView)]) {
             UIView *view = sub.subviews[0];
-            if (YouModLiquidGlassActive()) view.backgroundColor = [UIColor clearColor];
-            else view.backgroundColor = [UIColor colorWithDynamicProvider:^UIColor * _Nonnull(UITraitCollection * _Nonnull traitCollection) {
-                return [YMHelpers isDarkMode:view] ? [UIColor blackColor] : [UIColor whiteColor];
-            }];
+            view.backgroundColor = YouModLiquidGlassActive() ? [UIColor clearColor] : YMOLEDDynamicColor(view, [UIColor whiteColor]);
             break;
         }
     }
@@ -150,19 +116,14 @@ void YouModApplyOLEDCollectionView(ASCollectionView *view, NSString *iden) {
     if (![self.superview isKindOfClass:%c(GOODialogActionMDCButton)]) return;
     UIViewController *controller = self._viewControllerForAncestor;
     if ([controller isKindOfClass:%c(YTBottomSheetController)] || [controller isKindOfClass:%c(GOOModalWindowViewController)]) return;
-    if (YouModLiquidGlassActive()) self.backgroundColor = [UIColor clearColor];
-    else self.backgroundColor = [UIColor colorWithDynamicProvider:^UIColor * _Nonnull(UITraitCollection * _Nonnull traitCollection) {
-        return [YMHelpers isDarkMode:self] ? [UIColor blackColor] : [UIColor clearColor];
-    }];
+    self.backgroundColor = YouModLiquidGlassActive() ? [UIColor clearColor] : YMOLEDDynamicColor(self, [UIColor clearColor]);
 }
 %end
 
 %hook YTStartupAnimationViewController
 - (void)viewWillAppear:(BOOL)animated {
     UIView *mainView = self.view;
-    mainView.backgroundColor = [UIColor colorWithDynamicProvider:^UIColor * _Nonnull(UITraitCollection * _Nonnull traitCollection) {
-        return [YMHelpers isDarkMode:mainView] ? [UIColor blackColor] : [UIColor whiteColor];
-    }];
+    mainView.backgroundColor = YMOLEDDynamicColor(mainView, [UIColor whiteColor]);
     %orig;
 }
 %end
@@ -172,9 +133,7 @@ void YouModApplyOLEDCollectionView(ASCollectionView *view, NSString *iden) {
     %orig;
     if (!view) return;
     UIView *sub = view.subviews.firstObject;
-    sub.backgroundColor = [UIColor colorWithDynamicProvider:^UIColor * _Nonnull(UITraitCollection * _Nonnull traitCollection) {
-        return [YMHelpers isDarkMode:sub] ? [UIColor blackColor] : [UIColor clearColor];
-    }];
+    sub.backgroundColor = YMOLEDDynamicColor(sub, [UIColor clearColor]);
 }
 %end
 %end
@@ -183,9 +142,7 @@ void YouModApplyOLEDCollectionView(ASCollectionView *view, NSString *iden) {
 %hook UIKeyboard
 - (void)displayLayer:(id)arg1 {
     %orig;
-    self.backgroundColor = [UIColor colorWithDynamicProvider:^UIColor * _Nonnull(UITraitCollection * _Nonnull traitCollection) {
-        return [YMHelpers isDarkMode:self] ? [UIColor blackColor] : [UIColor clearColor];
-    }];
+    self.backgroundColor = YMOLEDDynamicColor(self, [UIColor clearColor]);
 }
 %end
 
@@ -193,9 +150,7 @@ void YouModApplyOLEDCollectionView(ASCollectionView *view, NSString *iden) {
 - (id)_currentTextSuggestions {
     UIKeyboard *keyboard = [%c(UIKeyboard) activeKeyboard];
     UIView *mainView = self.view;
-    UIColor *dynamicColor = [UIColor colorWithDynamicProvider:^UIColor * _Nonnull(UITraitCollection * _Nonnull traitCollection) {
-        return [YMHelpers isDarkMode:mainView] ? [UIColor blackColor] : [UIColor clearColor];
-    }];
+    UIColor *dynamicColor = YMOLEDDynamicColor(mainView, [UIColor clearColor]);
     [mainView setBackgroundColor:dynamicColor];
     keyboard.backgroundColor = dynamicColor;
     return %orig;
@@ -259,9 +214,7 @@ void YouModApplyOLEDCollectionView(ASCollectionView *view, NSString *iden) {
 - (void)layoutSubviews {
     %orig;
     if (![self isKindOfClass:NSClassFromString(@"TUIEmojiSearchInputView")] && ![self isKindOfClass:NSClassFromString(@"_SFAutoFillInputView")]) return;
-    self.backgroundColor = [UIColor colorWithDynamicProvider:^UIColor * _Nonnull(UITraitCollection * _Nonnull traitCollection) {
-        return [YMHelpers isDarkMode:self] ? [UIColor blackColor] : [UIColor clearColor];
-    }];
+    self.backgroundColor = YMOLEDDynamicColor(self, [UIColor clearColor]);
 }
 %end
 
