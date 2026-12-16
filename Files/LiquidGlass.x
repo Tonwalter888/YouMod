@@ -287,7 +287,7 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
 }
 - (void)willMoveToSuperview:(UIView *)view {
     %orig;
-    if (![view isKindOfClass:%c(GOOShrinkWrapView)] && ![view isKindOfClass:%c(YTContextualWrapView)]) [self avkit_setGlassBackgroundStyle:2];
+    if (view && ![view isKindOfClass:%c(GOOShrinkWrapView)] && ![view isKindOfClass:%c(YTContextualWrapView)]) [self avkit_setGlassBackgroundStyle:2];
 }
 %end
 
