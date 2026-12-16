@@ -485,7 +485,7 @@ static id YMRetargetedRequest(id source, NSString *videoID) {
     YMSetValue(request, @"params", @"");
     YMSetValue(request, @"playlistIndex", @0);
     id contentPlayback = YMGetValue(YMGetValue(request, @[@"playbackContext"]), @[@"contentPlaybackContext"]);
-    YMSetValue(contentPlayback, @"currentUrl", @"");
+    YMSetValue(contentPlayback, @"currentURL", @"");
     YMSetValue(contentPlayback, @"referer", @"");
     // -[YTPlayerService makePlayerRequest:…] silently does nothing for a prefetch request (no
     // factory call, no callbacks). The template is often one the app made to prefetch the next video.

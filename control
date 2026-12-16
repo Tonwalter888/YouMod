@@ -1,9 +1,9 @@
 Package: dev.water888.youmod
 Name: YouMod
-Version: 0.0.0-dev
+Version: 2.1
 Architecture: iphoneos-arm
 Description: A lightweight YouTube enhancer
-Maintainer: Tonwalter888, G Rohit
+Maintainer: Tonwalter888, G Rohit, ZomkaDEV
 Author: Tonwalter888
 Section: Tweaks
 Depends: mobilesubstrate (>= 0.9.5000), firmware (>= 15.0)
