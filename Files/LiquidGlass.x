@@ -282,11 +282,12 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
 
 %hook YTDialogContainerScrollView
 - (void)setBackgroundColor:(UIColor *)color {
-    if (YouModLiquidGlassActive()) {
-        if (![self.superview isKindOfClass:%c(GOOShrinkWrapView)] || ![self.superview isKindOfClass:%c(YTContextualWrapView)]) [self avkit_setGlassBackgroundStyle:2];
-        return %orig([UIColor clearColor]);
-    }
+    if (YouModLiquidGlassActive()) return %orig([UIColor clearColor]);
     %orig(YMOLEDDynamicColor(self, [UIColor whiteColor]));
+}
+- (void)willMoveToSuperview:(UIView *)view {
+    %orig;
+    if (![view isKindOfClass:%c(GOOShrinkWrapView)] && ![view isKindOfClass:%c(YTContextualWrapView)]) [self avkit_setGlassBackgroundStyle:2];
 }
 %end
 
