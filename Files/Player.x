@@ -1036,17 +1036,13 @@ static BOOL YMWatchTransitionIsFromShorts(YTWatchController *watchController) {
 
 %group PlaybackRateLimit
 %hook YTIPlayerHotConfig
-%new(f@:)
-- (float)maximumPlaybackRate {
-    return 10.0;
-}
+%new
+- (float)maximumPlaybackRate { return 10.0; }
 %end
 
 %hook YTIGranularVariableSpeedConfig
-%new(d@:)
-- (int)maximumPlaybackRate {
-    return 10.0 * 100;
-}
+%new
+- (int)maximumPlaybackRate { return 1000; }
 %end
 %end
 
