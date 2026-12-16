@@ -255,6 +255,20 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
 %hook YTActionSheetHeaderView
 - (void)setBackgroundColor:(UIColor *)color { %orig([UIColor clearColor]); }
 %end
+
+%hook GOOShrinkWrapView
+- (void)didMoveToWindow {
+    %orig;
+    [self avkit_setGlassBackgroundStyle:2];
+}
+%end
+
+%hook YTContextualSheetView
+- (void)didMoveToWindow {
+    %orig;
+    [self avkit_setGlassBackgroundStyle:2];
+}
+%end
 %end
 
 // Shared dialog/sheet hooks for both Liquid Glass and OLEDTheme so each class is only hooked once.
@@ -269,7 +283,7 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
 %hook YTDialogContainerScrollView
 - (void)setBackgroundColor:(UIColor *)color {
     if (YouModLiquidGlassActive()) {
-        [self avkit_setGlassBackgroundStyle:2];
+        if (![self.superview isKindOfClass:%c(GOOShrinkWrapView)] && ![self.superview isKindOfClass:%c(YTContextualWrapView)]) [self avkit_setGlassBackgroundStyle:2];
         return %orig([UIColor clearColor]);
     }
     %orig(YMOLEDDynamicColor(self, [UIColor whiteColor]));
@@ -278,10 +292,7 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
 
 %hook GOODialogView
 - (void)setBackgroundColor:(UIColor *)color {
-    if (YouModLiquidGlassActive()) {
-        if (![self.superview isKindOfClass:%c(YTAlertView)]) color = [UIColor clearColor];
-        return %orig(color);
-    }
+    if (YouModLiquidGlassActive() && ![self.superview isKindOfClass:%c(YTAlertView)]) return %orig([UIColor clearColor]);
     %orig(YMOLEDDynamicColor(self, [UIColor whiteColor]));
 }
 %end
