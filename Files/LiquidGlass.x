@@ -291,11 +291,14 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
 }
 %end
 
-BOOL isYouModAlertDialog = NO;
 %hook GOODialogView
 - (void)setBackgroundColor:(UIColor *)color {
     if (YouModLiquidGlassActive()) {
-        if ([self.superview isKindOfClass:%c(YTAlertView)] && (self.extraContentView.subviews.count == 0 || isYouModAlertDialog)) [self avkit_setGlassBackgroundStyle:2]; 
+        if ([self.superview isKindOfClass:%c(YTAlertView)]) {
+            NSArray *extraContent = self.extraContentView.subviews;
+            if (extraContent.count == 0 || ![extraContent.firstObject isKindOfClass:%c(YTELMView)]) [self avkit_setGlassBackgroundStyle:2]; 
+            else return %orig(YMOLEDDynamicColor(self, [UIColor whiteColor]));
+        }
         return %orig([UIColor clearColor]);
     }
     %orig(YMOLEDDynamicColor(self, [UIColor whiteColor]));
