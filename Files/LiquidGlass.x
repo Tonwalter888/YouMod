@@ -295,7 +295,7 @@ BOOL isYouModAlertDialog = NO;
 %hook GOODialogView
 - (void)setBackgroundColor:(UIColor *)color {
     if (YouModLiquidGlassActive()) {
-        if ([self.superview isKindOfClass:%c(YTAlertView)] && (self.extraContentView.subviews.count == 0 || isYouModAlertDialog) [self avkit_setGlassBackgroundStyle:2]; 
+        if ([self.superview isKindOfClass:%c(YTAlertView)] && (self.extraContentView.subviews.count == 0 || isYouModAlertDialog)) [self avkit_setGlassBackgroundStyle:2]; 
         return %orig([UIColor clearColor]);
     }
     %orig(YMOLEDDynamicColor(self, [UIColor whiteColor]));
