@@ -297,7 +297,7 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
         if ([self.superview isKindOfClass:%c(YTAlertView)]) {
             NSArray *extraContent = self.extraContentView.subviews;
             if (extraContent.count == 0 || ![extraContent.firstObject isKindOfClass:%c(YTELMView)]) [self avkit_setGlassBackgroundStyle:2]; 
-            else return %orig(YMOLEDDynamicColor(self, [UIColor whiteColor]));
+            else return %orig;
         }
         return %orig([UIColor clearColor]);
     }
