@@ -549,6 +549,13 @@ static BOOL isRelatedVideosExpanded = NO;
 
 #pragma mark - Bottom Row (YTInlinePlayerBarContainerView)
 
+static BOOL isLivePlayback(YTPlayerViewController *player) {
+    @try {
+        return player.activeVideo.singleVideo.isLivePlayback;
+    } @catch (...) {}
+    return NO;
+}
+
 %hook YTInlinePlayerBarContainerView
 - (id)init {
     self = %orig;
@@ -592,9 +599,7 @@ static BOOL isRelatedVideosExpanded = NO;
     }
 
     YTPlayerViewController *player = (YTPlayerViewController *)(((YTMainAppVideoPlayerOverlayViewController *)self._viewControllerForAncestor).parentViewController);
-    YTSingleVideoController *sgvid = player.activeVideo;
-    YTSingleVideo *sgvid2 = sgvid.singleVideo;
-    BOOL isLive = [sgvid2 isLivePlayback];
+    BOOL isLive = isLivePlayback(player);
     BOOL peekVisible = [self isPeekableViewVisible];
 
     CGRect exitFrame = [button convertRect:button.bounds toView:self];
