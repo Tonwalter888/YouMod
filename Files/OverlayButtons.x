@@ -424,8 +424,9 @@ BOOL isLivePlayback(YTPlayerViewController *player) {
             if (btn) [btn removeFromSuperview];
         }
     }
-
-    BOOL isLive = isLivePlayback([YMOverlayHelpers playerVCFromOverlay:self]);
+    
+    YTPlayerViewController *player = [YMOverlayHelpers playerVCFromOverlay:self];
+    BOOL isLive = isLivePlayback(player);
     BOOL overlayVisible = self.isOverlayVisible;
     CGRect gearFrame = [YMOverlayHelpers gearFrameInOverlay:self];
     BOOL hasGear = !CGRectIsNull(gearFrame);
