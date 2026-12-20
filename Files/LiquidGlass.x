@@ -280,7 +280,7 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
 %hook YTHUDMessageView
 - (void)didMoveToWindow {
     %orig;
-    container.backgroundColor = [UIColor clearColor];
+    containerView.backgroundColor = [UIColor clearColor];
     [self avkit_setGlassBackgroundStyle:2];
 }
 %end
