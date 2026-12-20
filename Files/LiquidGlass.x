@@ -285,7 +285,7 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
     container.backgroundColor = [UIColor clearColor];
     [container avkit_setGlassBackgroundStyle:2];
     UILabel *l = self.label;
-    l.backgroundColor = [UIColor colorWithDynamicProvider:^UIColor * _Nonnull(UITraitCollection * _Nonnull traitCollection) {
+    l.textColor = [UIColor colorWithDynamicProvider:^UIColor * _Nonnull(UITraitCollection * _Nonnull traitCollection) {
         return [YMHelpers isDarkMode:l] ? [UIColor whiteColor] : [UIColor blackColor];
     }];
 }
