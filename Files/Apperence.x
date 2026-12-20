@@ -235,6 +235,7 @@ void YouModApplyOLEDCollectionView(ASCollectionView *view, NSString *iden) {
 %end
 
 %ctor {
+    %init;
     if (IS_ENABLED(OLEDTheme)) %init(OLEDTheme);
     if (IS_ENABLED(OLEDKeyboard)) %init(OLEDKeyboard);
 }
