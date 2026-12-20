@@ -389,6 +389,13 @@ NSArray<YMOverlayButtonSpec *> *YMOrderedOverlayButtons(void) {
 
 static BOOL isRelatedVideosExpanded = NO;
 
+BOOL isLivePlayback(YTPlayerViewController *player) {
+    @try {
+        return player.activeVideo.singleVideo.isLivePlayback;
+    } @catch (...) {}
+    return NO;
+}
+
 %hook YTMainAppControlsOverlayView
 - (void)layoutSubviews {
     %orig;
@@ -418,10 +425,7 @@ static BOOL isRelatedVideosExpanded = NO;
         }
     }
 
-    YTPlayerViewController *player = [YMOverlayHelpers playerVCFromOverlay:self];
-    YTSingleVideoController *sgvid = player.activeVideo;
-    YTSingleVideo *sgvid2 = sgvid.singleVideo;
-    BOOL isLive = [sgvid2 isLivePlayback];
+    BOOL isLive = isLivePlayback([YMOverlayHelpers playerVCFromOverlay:self]);
     BOOL overlayVisible = self.isOverlayVisible;
     CGRect gearFrame = [YMOverlayHelpers gearFrameInOverlay:self];
     BOOL hasGear = !CGRectIsNull(gearFrame);
@@ -548,13 +552,6 @@ static BOOL isRelatedVideosExpanded = NO;
 %end
 
 #pragma mark - Bottom Row (YTInlinePlayerBarContainerView)
-
-static BOOL isLivePlayback(YTPlayerViewController *player) {
-    @try {
-        return player.activeVideo.singleVideo.isLivePlayback;
-    } @catch (...) {}
-    return NO;
-}
 
 %hook YTInlinePlayerBarContainerView
 - (id)init {
