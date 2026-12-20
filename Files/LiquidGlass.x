@@ -272,6 +272,7 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
 
 @interface GOOHUDMessageViewDefault : UIView
 @property (nonatomic, strong, readwrite) UIControl *containerView;
+@property (nonatomic, strong, readwrite) UILabel *label;
 @end
 
 @interface YTHUDMessageView : GOOHUDMessageViewDefault
@@ -283,6 +284,10 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
     UIControl *container = self.containerView;
     container.backgroundColor = [UIColor clearColor];
     [container avkit_setGlassBackgroundStyle:2];
+    UILabel *l = self.label;
+    l.backgroundColor = [UIColor colorWithDynamicProvider:^UIColor * _Nonnull(UITraitCollection * _Nonnull traitCollection) {
+        return [YMHelpers isDarkMode:l] ? [UIColor whiteColor] : [UIColor blackColor];
+    }];
 }
 %end
 %end
