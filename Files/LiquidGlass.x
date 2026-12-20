@@ -281,7 +281,7 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
 - (void)didMoveToWindow {
     %orig;
     containerView.backgroundColor = [UIColor clearColor];
-    [self avkit_setGlassBackgroundStyle:2];
+    [containerView avkit_setGlassBackgroundStyle:2];
 }
 %end
 %end
