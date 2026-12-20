@@ -269,6 +269,21 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
     [self avkit_setGlassBackgroundStyle:2];
 }
 %end
+
+@interface GOOHUDMessageViewDefault : UIView
+@property (nonatomic, strong, readwrite) UIControl *containerView;
+@end
+
+@interface YTHUDMessageView : GOOHUDMessageViewDefault
+@end
+
+%hook YTHUDMessageView
+- (void)didMoveToWindow {
+    %orig;
+    container.backgroundColor = [UIColor clearColor];
+    [self avkit_setGlassBackgroundStyle:2];
+}
+%end
 %end
 
 // Shared dialog/sheet hooks for both Liquid Glass and OLEDTheme so each class is only hooked once.
