@@ -453,6 +453,8 @@ static void YMSleepTimerShowCustomTimeAlert(void) {
     [alertView show];
 }
 
+extern BOOL isLivePlayback(YTPlayerViewController *player);
+
 void YMSleepTimerPresentPicker(UIView *sourceView) {
     void (^present)(void) = ^{
         id parentResponder = [sourceView._viewControllerForAncestor valueForKey:@"_parentResponder"];
@@ -489,7 +491,7 @@ void YMSleepTimerPresentPicker(UIView *sourceView) {
             [sheet addAction:duration];
         }
 
-        if (YouModCurrentPlayerViewController) {
+        if (YouModCurrentPlayerViewController && !isLivePlayback(YouModCurrentPlayerViewController)) {
             NSString *endOfVideoTitle = LOC(@"SLEEP_TIMER_END_OF_VIDEO");
             if ([timer isActive] && timer.mode == YMSleepTimerModeEndOfVideo) endOfVideoTitle = [@"\u2713 " stringByAppendingString:endOfVideoTitle];
             YTActionSheetAction *endOfVideo = [%c(YTActionSheetAction) actionWithTitle:endOfVideoTitle
