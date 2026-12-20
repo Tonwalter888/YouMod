@@ -274,11 +274,15 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
 @property (nonatomic, strong, readwrite) UIControl *containerView;
 @end
 
-%hook GOOHUDMessageViewDefault
+@interface YTHUDMessageView : GOOHUDMessageViewDefault
+@end
+
+%hook YTHUDMessageView
 - (void)didMoveToWindow {
     %orig;
-    containerView.backgroundColor = [UIColor clearColor];
-    [containerView avkit_setGlassBackgroundStyle:2];
+    UIControl *container = self.containerView;
+    container.backgroundColor = [UIColor clearColor];
+    [container avkit_setGlassBackgroundStyle:2];
 }
 %end
 %end
