@@ -330,7 +330,7 @@ void YouModFilterShortsDisplayView(_ASDisplayView *view, NSString *iden) {
 - (void)setUpGestureRecognizers {
     %orig;
     self.playbackOverlay.alpha = !isFullscreenEnabled;
-    if (IS_ENABLED(ShortsOnly) && isShortsOnlyOn && !self.YouModExitShortsOnlyGesture) {
+    if (isShortsOnlyOn && !self.YouModExitShortsOnlyGesture) {
         self.YouModExitShortsOnlyGesture = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(YouModTurnOffShortsOnly:)];
         self.YouModExitShortsOnlyGesture.numberOfTouchesRequired = 2;
         self.YouModExitShortsOnlyGesture.minimumPressDuration = 0.5;
