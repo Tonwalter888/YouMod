@@ -205,6 +205,29 @@ jobs:
           fi
           cyan -i youtube.ipa -o stage.ipa -uwef *.deb -n "${{ inputs.display_name }}" -b ${{ inputs.bundle_id }} $icon_arg
           
+      - name: Get Theos commit (cache key)
+        run: |
+          get_commit_hash() { git ls-remote "$1" HEAD | awk '{print substr($1,1,7)}'; }
+          echo "THEOS_COMMIT=$(get_commit_hash https://github.com/roothide/theos)" >> $GITHUB_ENV
+
+      - name: Cache Theos (needed by machohdr.py to build TweakLoader)
+        id: cache-theos
+        uses: actions/cache@v6
+        with:
+          path: theos
+          key: YouMod-ipa-16.5-SDK-${{ env.THEOS_COMMIT }}
+
+      - name: Setup Theos
+        if: ${{ steps.cache-theos.outputs.cache-hit != 'true' }}
+        uses: Randomblock1/theos-action@v1
+        with:
+          theos-src: 'https://github.com/roothide/theos'
+          theos-sdks: 'https://github.com/Tonwalter888/iOS-16.5-SDK'
+          theos-sdks-branch: 'main'
+
+      - name: Export THEOS env
+        run: echo "THEOS=${{ github.workspace }}/theos" >> $GITHUB_ENV
+
       - name: Check Mach-O header room (compact if needed)
         run: |
           python3 YouMod/tools/machohdr.py check \
