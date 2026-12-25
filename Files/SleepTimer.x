@@ -17,7 +17,7 @@ static void createSleepTimerConfig(NSString *time) {
     } @catch (id ex) {}
 }
 
-static BOOL isNewYTSlimStatusBarConfig() {
+static BOOL hasNewYTSlimStatusBarConfig() {
     return %c(YTSlimStatusBarConfiguration);
 }
 
@@ -55,9 +55,10 @@ static NSString *YMSleepTimerFormatClock(NSTimeInterval interval) {
 @property (nonatomic, assign) BOOL volumeCaptured;
 @property (nonatomic, assign) BOOL connectionLost;
 @property (nonatomic, copy) NSString *endOfVideoID;
-// Last remaining time from YTSingleVideoTime; tells a natural end (< 0.1 s)
-// from a manual video switch.
-@property (nonatomic, assign) CGFloat capturedRemainingTime;
+// Armed right after the end-of-video sleep fires: catches the auto-advance
+// (a next video starting on its own) so playback really stops.
+@property (nonatomic, assign) BOOL endGuardArmed;
+@property (nonatomic, strong) NSDate *endGuardDate;
 
 // The minutes the countdown was started with (0 = custom/absolute time). Used to
 // mark the selected option in the sleep-timer action sheet.
@@ -71,7 +72,10 @@ static NSString *YMSleepTimerFormatClock(NSTimeInterval interval) {
 - (void)fire;
 - (void)tick;
 - (void)playbackTick;
-- (void)noteSingleVideoTime:(YTSingleVideoTime *)time video:(YTSingleVideoController *)video;
+- (void)notePlaybackFinishedForVideoID:(NSString *)videoID skipped:(BOOL)skipped;
+- (BOOL)endGuardActive;
+- (BOOL)consumeEndGuard;
+- (void)disarmEndGuard;
 - (void)scheduleTimer;
 - (BOOL)isActive;
 - (NSString *)remainingText;
@@ -143,11 +147,6 @@ static NSString *YMSleepTimerFormatClock(NSTimeInterval interval) {
     self.endDate = nil;
     YTPlayerViewController *player = YouModCurrentPlayerViewController;
     self.endOfVideoID = [player currentVideoID];
-    CGFloat total = player ? [player currentVideoTotalMediaTime] : 0.0;
-    CGFloat current = player ? [player currentVideoMediaTime] : 0.0;
-    // Unknown duration: treat video changes as manual until ticks report a
-    // real remaining time.
-    self.capturedRemainingTime = total > current ? total - current : CGFLOAT_MAX;
     self.connectionLost = NO;
     [self persist];
     [self scheduleTimer];
@@ -236,21 +235,13 @@ static NSString *YMSleepTimerFormatClock(NSTimeInterval interval) {
         }
         if (remaining <= 7.0) [self applyFadeFraction:(remaining / 7.0)];
     } else {
+        // A video change while armed means the user moved on: cancel. A
+        // natural end is caught by the finish callback before any video
+        // change can happen, so no heuristics are needed here.
         YTPlayerViewController *player = YouModCurrentPlayerViewController;
         NSString *videoID = [player currentVideoID];
-        BOOL videoChanged = self.endOfVideoID && videoID && ![videoID isEqualToString:self.endOfVideoID];
-        if (player && [player isPlaybackFinished]) {
-            [self fire];
-            return;
-        }
-        if (videoChanged) {
-            // Captured remaining time tells a natural end (<0.1 s) from a
-            // manual video switch.
-            if (self.capturedRemainingTime < 0.1) {
-                [self fire];
-            } else {
-                [self cancelForVideoChange];
-            }
+        if (self.endOfVideoID && videoID && ![videoID isEqualToString:self.endOfVideoID]) {
+            [self cancelForVideoChange];
             return;
         }
     }
@@ -268,15 +259,41 @@ static NSString *YMSleepTimerFormatClock(NSTimeInterval interval) {
     [self tick];
 }
 
-// Keeps end-of-video remaining time fresh so video changes can be judged
-// while the runloop timer is suspended.
-- (void)noteSingleVideoTime:(YTSingleVideoTime *)time video:(YTSingleVideoController *)video {
-    if (self.mode != YMSleepTimerModeEndOfVideo || !time) return;
-    CGFloat total = video ? [video totalMediaTime] : 0.0;
-    if (total <= 0.0) return;
-    CGFloat remaining = total - time.time;
-    if (remaining < 0.0) remaining = 0.0;
-    self.capturedRemainingTime = remaining;
+// End-of-video trigger. Hooked from the playback controller's
+// "didFinishPlayback" delegate callback, which fires at the end of every
+// content playback whether or not a next video follows.
+- (void)notePlaybackFinishedForVideoID:(NSString *)videoID skipped:(BOOL)skipped {
+    if (self.mode != YMSleepTimerModeEndOfVideo) return;
+    // An ineligible-playback skip is not the end of the video being watched.
+    if (skipped) return;
+    if (self.endOfVideoID && videoID && ![videoID isEqualToString:self.endOfVideoID]) {
+        // The finish came from a different video than the one we armed for
+        // (user moved on): keep the existing "video changed" semantics.
+        [self cancelForVideoChange];
+        return;
+    }
+    // Arm before firing: the auto-advance can start as soon as the delegate
+    // fan-out runs.
+    self.endGuardArmed = YES;
+    self.endGuardDate = [NSDate date];
+    [self fire];
+}
+
+// The guard only covers the auto-advance that follows the fired sleep.
+- (BOOL)endGuardActive {
+    return self.endGuardArmed && self.endGuardDate &&
+        [[NSDate date] timeIntervalSinceDate:self.endGuardDate] <= 10.0;
+}
+
+// One-shot: consumed by the first playback that starts after the sleep fired.
+- (BOOL)consumeEndGuard {
+    BOOL active = [self endGuardActive];
+    self.endGuardArmed = NO;
+    return active;
+}
+
+- (void)disarmEndGuard {
+    self.endGuardArmed = NO;
 }
 
 #pragma mark Volume fade
@@ -333,7 +350,7 @@ static NSString *YMSleepTimerFormatClock(NSTimeInterval interval) {
             [slimBarController updateWithSleepTimerActiveStatus:YES];   
             slimBarThemed = YES;
         }
-        if (isNewYTSlimStatusBarConfig()) {
+        if (hasNewYTSlimStatusBarConfig()) {
             if (!sleepTimerConfig) createSleepTimerConfig(text);
             else sleepTimerConfig.text = text;
             for (YTSlimStatusBarView *barView in slimBarSet) [barView updateWithConfiguration:sleepTimerConfig];
@@ -527,16 +544,44 @@ void YMSleepTimerPresentPicker(UIView *sourceView) {
 - (void)singleVideo:(YTSingleVideoController *)video currentVideoTimeDidChange:(YTSingleVideoTime *)time {
     %orig;
     if (INTFORVAL(SleepTimerEntry) == 0) return;
-    [[YMSleepTimer shared] noteSingleVideoTime:time video:video];
     [[YMSleepTimer shared] playbackTick];
 }
-
 // Time-change hook for YouTube versions that use the renamed selector.
 - (void)potentiallyMutatedSingleVideo:(YTSingleVideoController *)video currentVideoTimeDidChange:(YTSingleVideoTime *)time {
     %orig;
     if (INTFORVAL(SleepTimerEntry) == 0) return;
-    [[YMSleepTimer shared] noteSingleVideoTime:time video:video];
     [[YMSleepTimer shared] playbackTick];
+}
+%end
+
+// End-of-video detection
+%hook YTWatchPlaybackController
+// 21.x variant (skips ineligible follow-up playbacks).
+- (void)playbackControllerDidFinishPlaybackAndWillTransitionInternallyToNextPlayback:(BOOL)willTransitionInternally skippedIneligiblePlayback:(BOOL)skipped {
+    [[YMSleepTimer shared] notePlaybackFinishedForVideoID:[self contentVideoID] skipped:skipped];
+    %orig;
+}
+// 20.x variant: same event with a single argument.
+- (void)playbackControllerDidFinishPlaybackAndWillTransitionInternallyToNextPlayback:(BOOL)willTransitionInternally {
+    [[YMSleepTimer shared] notePlaybackFinishedForVideoID:[self contentVideoID] skipped:NO];
+    %orig;
+}
+// A playlist auto-advance starts the next playback internally; pause it the
+// moment it begins.
+- (void)playbackControllerDidPlay {
+    %orig;
+    if ([[YMSleepTimer shared] consumeEndGuard]) [self didPressPause];
+}
+// A manual play is intent to keep watching: stand down.
+- (void)didPressPlay {
+    [[YMSleepTimer shared] disarmEndGuard];
+    %orig;
+}
+// Block the up-next path at its eligibility gate, so the countdown stops on
+// the endscreen instead of starting another video.
+- (BOOL)shouldAutonavToNextVideo {
+    if ([[YMSleepTimer shared] endGuardActive]) return NO;
+    return %orig;
 }
 %end
 

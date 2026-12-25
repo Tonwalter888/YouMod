@@ -408,6 +408,12 @@
 "RIGHT_SIDE_GESTURE" = "Sağ taraf kaydırma hareketi";
 "GESTURE_HUD" = "Hareket göstergesini göster";
 "GESTURE_HUD_DESC" = "Parlaklığı, sesi veya oynatma hızını ayarlarken ekranda mevcut yüzdeyi (%) görüntüler.";
+/* Fake brightness */
+
+"FAKE_BRIGHTNESS" = "Fake brightness";
+"FAKE_BRIGHTNESS_DESC" = "Keep dimming below minimum system brightness with a black overlay.";
+"FAKE_BRIGHTNESS_MAX" = "Max fake dim";
+"FAKE_BRIGHTNESS_MAX_DESC" = "Maximum overlay opacity, so the UI never goes fully black.";
 "GESTURE_HUD_SIZE" = "Hareket göstergesi boyutu";
 "GESTURE_HUD_SIZE_DESC" = "Hareket göstergesinin metin ve simge boyutunu ayarlayın.";
 "SMALL" = "Küçük (-1)";
@@ -453,6 +459,10 @@
 "DISABLES_PIP_MINIPLAYER_DESC" = "Disable PiP while a video plays in the miniplayer.";
 "NONBACKGROUND_PIP" = "Non-backgroundable PiP";
 "NONBACKGROUND_PIP_DESC" = "Enable PiP for videos that can't play in the background.";
+/* Picture in Picture captions */
+
+"PIP_CAPTIONS" = "Captions in PiP";
+"PIP_CAPTIONS_DESC" = "Show video captions inside the picture-in-picture window.";
 "PIP_UNAVAILABLE" = "Picture-in-picture isn't available for this video";
 "PIP_BUTTON" = "PiP";
 

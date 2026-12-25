@@ -1,8 +1,10 @@
 #import "Headers.h"
 #import <CommonCrypto/CommonDigest.h>
 
-// SponsorBlock menu: the shield button opens a YouTube-style bottom sheet (toggle, voting, whitelist);
-// sub-screens push onto our form-sheet card dialog (YMSBCardViewController), a nav stack with a table.
+// SponsorBlock menu: the shield button opens a YouTube-style bottom sheet (toggle, voting, whitelist).
+// The vote and submit ("send") screens open in our YouTube engagement panel, matching the native SB
+// panels; their sub-screens push onto the panel's nav stack (YMSBCardViewController), a table-based
+// card. Whitelist management still uses the form-sheet card dialog.
 
 // Our engagement panel's ID and the nav controller currently shown in it (see the hooks below).
 static NSString * const SBEngagementPanelID = @"youmod-sponsorblock";
@@ -986,6 +988,7 @@ BOOL sbActiveForVideo(YTPlayerViewController *player) {
 
     __weak typeof(self) weakSelf = self;
     YMSBCardViewController *card = [[YMSBCardViewController alloc] init];
+    card.sbUsesSubmitColors = YES;
     card.cardTitle = LOC(@"SB_VOTE_TITLE");
     UISearchBar *searchBar = [[UISearchBar alloc] init];
     searchBar.placeholder = LOC(@"SEARCH");
@@ -1007,7 +1010,8 @@ BOOL sbActiveForVideo(YTPlayerViewController *player) {
         }]];
     }
     card.items = items;
-    [YMSBCardViewController presentCard:card];
+    // Same engagement panel as the submit ("send") flow, instead of a form-sheet dialog.
+    [YMSBCardViewController presentCardInEngagementPanel:card fromResponder:self];
 }
 
 // Vote options for one segment, pushed onto the card's navigation stack.
@@ -1031,6 +1035,7 @@ BOOL sbActiveForVideo(YTPlayerViewController *player) {
     BOOL canChangeCategory = ![segment.actionType isEqualToString:@"poi"] && ![segment.actionType isEqualToString:@"full"];
 
     YMSBCardViewController *options = [[YMSBCardViewController alloc] init];
+    options.sbUsesSubmitColors = YES;
     options.cardTitle = [YMSBMenuHelpers localizedCategoryName:segment.category];
     NSMutableArray<YMSBCardItem *> *optionItems = [@[
         [YMSBCardItem itemWithImage:[YMSBMenuHelpers symbolImage:@"hand.thumbsup.fill"]
@@ -1106,6 +1111,7 @@ BOOL sbActiveForVideo(YTPlayerViewController *player) {
     }
 
     YMSBCardViewController *picker = [[YMSBCardViewController alloc] init];
+    picker.sbUsesSubmitColors = YES;
     picker.cardTitle = LOC(@"SB_VOTE_CHANGE_CATEGORY");
     picker.items = items;
     [card.navigationController pushViewController:picker animated:YES];

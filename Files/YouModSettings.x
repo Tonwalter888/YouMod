@@ -411,6 +411,9 @@ static NSString *YMFormattedSliderValue(NSString *key, float value) {
         if ([number hasSuffix:@"."]) number = [number substringToIndex:number.length - 1];
         return [number stringByAppendingString:@"x"];
     }
+    if ([key isEqualToString:FakeBrightnessMaxOpacity]) {
+        return [NSString stringWithFormat:@"%d%%", (int)roundf(value * 100)];
+    }
     NSDateComponentsFormatter *formatter = [[NSDateComponentsFormatter alloc] init];
     formatter.allowedUnits = NSCalendarUnitSecond;
     formatter.unitsStyle = NSDateComponentsFormatterUnitsStyleAbbreviated;

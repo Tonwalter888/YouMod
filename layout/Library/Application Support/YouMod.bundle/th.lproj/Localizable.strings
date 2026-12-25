@@ -408,6 +408,12 @@
 "RIGHT_SIDE_GESTURE" = "ท่าทางการปัดฝั่งขวา";
 "GESTURE_HUD" = "แสดง HUD ท่าทาง";
 "GESTURE_HUD_DESC" = "แสดงเปอร์เซ็นต์ (%) ปัจจุบันบนหน้าจอเมื่อปรับความสว่าง ระดับเสียง หรือความเร็ววิดีโอ";
+/* Fake brightness */
+
+"FAKE_BRIGHTNESS" = "ความสว่างเทียม";
+"FAKE_BRIGHTNESS_DESC" = "หรี่หน้าจอต่ำกว่าความสว่างขั้นต่ำของระบบด้วยฉากดำ";
+"FAKE_BRIGHTNESS_MAX" = "ความทึบสูงสุดของฉากดำ";
+"FAKE_BRIGHTNESS_MAX_DESC" = "จำกัดความทึบของฉากดำเพื่อไม่ให้หน้าจอดำสนิท";
 "GESTURE_HUD_SIZE" = "ขนาดของ HUD ท่าทาง";
 "GESTURE_HUD_SIZE_DESC" = "ปรับขนาดข้อความและไอคอนของ HUD ท่าทาง";
 "SMALL" = "เล็ก (-1)";
@@ -453,6 +459,10 @@
 "DISABLES_PIP_MINIPLAYER_DESC" = "ปิดใช้งาน PiP ขณะเล่นวิดีโอในมินิเพลเยอร์";
 "NONBACKGROUND_PIP" = "PiP ที่ไม่สามารถทำงานเบื้องหลังได้";
 "NONBACKGROUND_PIP_DESC" = "เปิดใช้งาน PiP สำหรับวิดีโอที่ไม่สามารถทำงานเบื้องหลังได้";
+/* Picture in Picture captions */
+
+"PIP_CAPTIONS" = "คำบรรยายใน PiP";
+"PIP_CAPTIONS_DESC" = "แสดงคำบรรยายวิดีโอในหน้าต่างภาพซ้อนภาพ (PiP)";
 "PIP_UNAVAILABLE" = "ไม่สามารถใช้ PiP กับวิดีโอนี้ได้";
 "PIP_BUTTON" = "PiP";
 

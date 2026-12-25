@@ -327,14 +327,19 @@ void YouModFilterShortsDisplayView(_ASDisplayView *view, NSString *iden) {
 
 %hook YTReelContentView
 %property (nonatomic, retain) UILongPressGestureRecognizer *YouModExitShortsOnlyGesture;
-- (void)setUpGestureRecognizers {
+- (void)didMoveToWindow {
     %orig;
     self.playbackOverlay.alpha = !isFullscreenEnabled;
-    if (isShortsOnlyOn && !self.YouModExitShortsOnlyGesture) {
-        self.YouModExitShortsOnlyGesture = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(YouModTurnOffShortsOnly:)];
-        self.YouModExitShortsOnlyGesture.numberOfTouchesRequired = 2;
-        self.YouModExitShortsOnlyGesture.minimumPressDuration = 0.5;
-        [self addGestureRecognizer:self.YouModExitShortsOnlyGesture];
+    if (isShortsOnlyOn) {
+        if (!self.YouModExitShortsOnlyGesture) {
+            self.YouModExitShortsOnlyGesture = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(YouModTurnOffShortsOnly:)];
+            self.YouModExitShortsOnlyGesture.numberOfTouchesRequired = 2;
+            self.YouModExitShortsOnlyGesture.minimumPressDuration = 0.5;
+            [self addGestureRecognizer:self.YouModExitShortsOnlyGesture];
+        }
+    } else if (self.YouModExitShortsOnlyGesture) {
+        [self removeGestureRecognizer:self.YouModExitShortsOnlyGesture];
+        self.YouModExitShortsOnlyGesture = nil;
     }
 }
 %new
@@ -352,14 +357,19 @@ void YouModFilterShortsDisplayView(_ASDisplayView *view, NSString *iden) {
 
 %hook YTReelContainerView
 %property (nonatomic, retain) UILongPressGestureRecognizer *YouModExitShortsOnlyGesture;
-- (void)setOverlayView:(UIView *)overlayView {
+- (void)didMoveToWindow {
     %orig;
-    if (overlayView) overlayView.alpha = !isFullscreenEnabled;
-    if (isShortsOnlyOn && !self.YouModExitShortsOnlyGesture) {
-        self.YouModExitShortsOnlyGesture = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(YouModTurnOffShortsOnly:)];
-        self.YouModExitShortsOnlyGesture.numberOfTouchesRequired = 2;
-        self.YouModExitShortsOnlyGesture.minimumPressDuration = 0.5;
-        [self addGestureRecognizer:self.YouModExitShortsOnlyGesture];
+    self.overlayView.alpha = !isFullscreenEnabled;
+    if (isShortsOnlyOn) {
+        if (!self.YouModExitShortsOnlyGesture) {
+            self.YouModExitShortsOnlyGesture = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(YouModTurnOffShortsOnly:)];
+            self.YouModExitShortsOnlyGesture.numberOfTouchesRequired = 2;
+            self.YouModExitShortsOnlyGesture.minimumPressDuration = 0.5;
+            [self addGestureRecognizer:self.YouModExitShortsOnlyGesture];
+        }
+    } else if (self.YouModExitShortsOnlyGesture) {
+        [self removeGestureRecognizer:self.YouModExitShortsOnlyGesture];
+        self.YouModExitShortsOnlyGesture = nil;
     }
 }
 %new

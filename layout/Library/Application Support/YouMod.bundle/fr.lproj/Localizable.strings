@@ -408,6 +408,12 @@
 "RIGHT_SIDE_GESTURE" = "Geste de glissement côté droit";
 "GESTURE_HUD" = "Afficher l'indicateur visuel de geste";
 "GESTURE_HUD_DESC" = "Affiche le pourcentage actuel (%) à l'écran lors du réglage de la luminosité, du volume ou de la vitesse.";
+/* Fake brightness */
+
+"FAKE_BRIGHTNESS" = "Fake brightness";
+"FAKE_BRIGHTNESS_DESC" = "Keep dimming below minimum system brightness with a black overlay.";
+"FAKE_BRIGHTNESS_MAX" = "Max fake dim";
+"FAKE_BRIGHTNESS_MAX_DESC" = "Maximum overlay opacity, so the UI never goes fully black.";
 "GESTURE_HUD_SIZE" = "Taille de l'indicateur visuel";
 "GESTURE_HUD_SIZE_DESC" = "Ajuste la taille du texte et de l'icône de l'indicateur de geste.";
 "SMALL" = "Petit (-1)";
@@ -453,6 +459,10 @@
 "DISABLES_PIP_MINIPLAYER_DESC" = "Disable PiP while a video plays in the miniplayer.";
 "NONBACKGROUND_PIP" = "Non-backgroundable PiP";
 "NONBACKGROUND_PIP_DESC" = "Enable PiP for videos that can't play in the background.";
+/* Picture in Picture captions */
+
+"PIP_CAPTIONS" = "Captions in PiP";
+"PIP_CAPTIONS_DESC" = "Show video captions inside the picture-in-picture window.";
 "PIP_UNAVAILABLE" = "Picture-in-picture isn't available for this video";
 "PIP_BUTTON" = "PiP";
 

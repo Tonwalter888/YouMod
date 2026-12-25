@@ -372,6 +372,8 @@ static NSArray<YMSettingsItem *> *YMPreferencesItems(void) {
             [YMPicker(YMLOC(@"LEFT_SIDE_GESTURE"), nil, LeftSideGesture, (@[YMLOC(@"GESTURE_NONE"), YMLOC(@"GESTURE_BRIGHTNESS"), YMLOC(@"GESTURE_VOLUME"), YMLOC(@"GESTURE_SPEED")]), 1) visibleWhenBoolKey:GestureControls],
             [YMPicker(YMLOC(@"RIGHT_SIDE_GESTURE"), nil, RightSideGesture, (@[YMLOC(@"GESTURE_NONE"), YMLOC(@"GESTURE_BRIGHTNESS"), YMLOC(@"GESTURE_VOLUME"), YMLOC(@"GESTURE_SPEED")]), 2) visibleWhenBoolKey:GestureControls],
             [YMToggle(YMLOC(@"GESTURE_HUD"), YMLOC(@"GESTURE_HUD_DESC"), GestureHUD) visibleWhenBoolKey:GestureControls],
+            [YMToggle(YMLOC(@"FAKE_BRIGHTNESS"), YMLOC(@"FAKE_BRIGHTNESS_DESC"), FakeBrightness) visibleWhenBoolKey:GestureControls],
+            [[YMSlider(YMLOC(@"FAKE_BRIGHTNESS_MAX"), YMLOC(@"FAKE_BRIGHTNESS_MAX_DESC"), FakeBrightnessMaxOpacity, 0.1, 0.9, 0.05, 0.7) visibleWhenBoolKey:FakeBrightness] visibleWhenBoolKey:GestureControls],
             [[YMPicker(YMLOC(@"GESTURE_HUD_SIZE"), YMLOC(@"GESTURE_HUD_SIZE_DESC"), GestureHUDSize, (@[YMLOC(@"SMALL"), YMLOC(@"NORMAL"), YMLOC(@"LARGE"), YMLOC(@"EXTRALARGE"), YMLOC(@"MAX")]), 1) visibleWhenBoolKey:GestureControls] visibleWhenBoolKey:GestureHUD],
             [[YMPicker(YMLOC(@"GESTURE_HUD_POSITION"), YMLOC(@"GESTURE_HUD_POSITION_DESC"), GestureHUDPosition, (@[YMLOC(@"TOP"), YMLOC(@"MIDDLE"), YMLOC(@"BOTTOM")]), 0) visibleWhenBoolKey:GestureControls] visibleWhenBoolKey:GestureHUD], 
             YMHeader(@""),

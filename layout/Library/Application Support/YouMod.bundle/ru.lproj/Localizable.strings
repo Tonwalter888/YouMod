@@ -408,6 +408,12 @@
 "RIGHT_SIDE_GESTURE" = "Свайп по правой стороне";
 "GESTURE_HUD" = "Показывать HUD жестов";
 "GESTURE_HUD_DESC" = "Показывает текущий процент (%) на экране при регулировке яркости, громкости или скорости воспроизведения.";
+/* Fake brightness */
+
+"FAKE_BRIGHTNESS" = "Fake brightness";
+"FAKE_BRIGHTNESS_DESC" = "Keep dimming below minimum system brightness with a black overlay.";
+"FAKE_BRIGHTNESS_MAX" = "Max fake dim";
+"FAKE_BRIGHTNESS_MAX_DESC" = "Maximum overlay opacity, so the UI never goes fully black.";
 "GESTURE_HUD_SIZE" = "Размер HUD жестов";
 "GESTURE_HUD_SIZE_DESC" = "Настройка размера текста и значков HUD жестов.";
 "SMALL" = "Маленький (-1)";
@@ -453,6 +459,10 @@
 "DISABLES_PIP_MINIPLAYER_DESC" = "Отключает PiP, пока видео играет в мини-плеере.";
 "NONBACKGROUND_PIP" = "PiP без фонового воспроизведения";
 "NONBACKGROUND_PIP_DESC" = "Включает PiP для видео, которые нельзя слушать в фоне.";
+/* Picture in Picture captions */
+
+"PIP_CAPTIONS" = "Captions in PiP";
+"PIP_CAPTIONS_DESC" = "Show video captions inside the picture-in-picture window.";
 "PIP_UNAVAILABLE" = "Для этого видео «картинка в картинке» недоступна";
 "PIP_BUTTON" = "PiP";
 

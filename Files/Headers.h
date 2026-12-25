@@ -10,6 +10,7 @@
 #import "Headers/YTPlayerBarController.h"
 #import "Headers/YTPlayerViewController.h"
 #import "Headers/YTWatchController.h"
+#import "Headers/YTWatchPlaybackController.h"
 #import "Headers/YTWatchLayerViewController.h"
 #import "Headers/YTInlineMutedPlaybackStateController+Impl.h"
 #import "Headers/YTInlineMutedPlaybackWatchController.h"
@@ -360,6 +361,9 @@
 #define GestureHUD @"YouModGestureHUD"
 #define GestureHUDSize @"YouModGestureHUDSize"
 #define GestureHUDPosition @"YouModGestureHUDPosition"
+#define FakeBrightness @"YouModFakeBrightness"
+#define FakeBrightnessMaxOpacity @"YouModFakeBrightnessMaxOpacity"
+#define FakeBrightnessAlpha @"YouModFakeBrightnessAlpha"
 #define DisablesDoubleTap @"YouModDisablesDoubleTap"
 #define DisablesLongHold @"YouModDisablesLongHold"
 #define AutoExitFullScreen @"YouModAutoExitFullScreen"
@@ -401,6 +405,7 @@
 #define PiPButtonOnly @"YouModPiPButtonOnly"
 #define DisablePipMiniplayer @"YouModDisablesPipMiniplayer"
 #define NonBackgroundPip @"YouModNonBackgroundablePip"
+#define PiPCaptions @"YouModPiPCaptions"
 // Shorts
 #define HideShortsTopbar @"YouModHideShortsTopbar"
 #define HideShortsSubbar @"YouModHideShortsSubbar"
@@ -586,6 +591,9 @@ typedef NS_ENUM(NSUInteger, GestureSection) {
 
 @interface YMLibraryPlayerPiPDelegate : NSObject <AVPlayerViewControllerDelegate>
 + (instancetype)sharedDelegate;
+- (void)playerViewControllerDidStartPictureInPicture:(AVPlayerViewController *)playerViewController;
+- (void)playerViewControllerDidStopPictureInPicture:(AVPlayerViewController *)playerViewController;
+- (void)playerViewController:(AVPlayerViewController *)playerViewController failedToStartPictureInPictureWithError:(NSError *)error;
 @end
 
 @interface YMLibraryRefreshControl : UIView

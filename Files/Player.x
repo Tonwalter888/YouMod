@@ -1424,6 +1424,55 @@ static BOOL sYMHoldSpeedActive = NO;
     }
     return YES;
 }
+#pragma mark - Fake brightness
+
+// Dim below the system brightness floor (issue #225): a black overlay over the
+// app whose opacity grows past zero brightness. Virtual brightness
+// vb = system brightness - dim spans [-maxDim, 1]; the gesture slides vb and the
+// pair is decoded on every change, so sliding up burns off the dim before the
+// system brightness rises again.
+static UIWindow *YMFakeDimWindowHandle;
+static UIView *YMFakeDimView;
+
+static UIWindow *YMFakeDimWindow(void) {
+    if (!YMFakeDimWindowHandle) {
+        UIWindowScene *scene = nil;
+        for (UIScene *s in UIApplication.sharedApplication.connectedScenes) {
+            if ([s isKindOfClass:[UIWindowScene class]]) { scene = (UIWindowScene *)s; break; }
+        }
+        if (!scene) return nil;
+        UIWindow *window = [[UIWindow alloc] initWithWindowScene:scene];
+        window.windowLevel = UIWindowLevelStatusBar + 100;
+        window.userInteractionEnabled = NO;
+        window.backgroundColor = [UIColor clearColor];
+        // The dim lives in its own subview so anything else hosted on this
+        // window (the gesture HUD) is never faded together with it.
+        UIView *dimView = [[UIView alloc] initWithFrame:window.bounds];
+        dimView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        dimView.backgroundColor = [UIColor blackColor];
+        dimView.alpha = 0;
+        [window addSubview:dimView];
+        window.hidden = NO;
+        YMFakeDimView = dimView;
+        YMFakeDimWindowHandle = window;
+    }
+    return YMFakeDimWindowHandle;
+}
+
+// Current dim level, the in-memory truth between gestures.
+static float YMFakeDimCurrent = 0.0f;
+
+static float YMFakeDimMax(void) {
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    if (![defaults objectForKey:FakeBrightnessMaxOpacity]) return 0.7f;
+    return (float)fmin(fmax([defaults doubleForKey:FakeBrightnessMaxOpacity], 0.1), 0.9);
+}
+
+static void YMFakeDimApply(float alpha) {
+    YMFakeDimCurrent = alpha;
+    if (YMFakeDimWindow()) YMFakeDimView.alpha = alpha;
+}
+
 %new
 - (void)YouModHandlePanGesture:(UIPanGestureRecognizer *)panGestureRecognizer {
     // 0 = None, 1 = Vertical (Bright/Vol/Speed), 2 = Horizontal (Scrub)
@@ -1431,6 +1480,7 @@ static BOOL sYMHoldSpeedActive = NO;
     
     static float initialVolume;
     static float initialBrightness;
+    static float initialDim;
     static float initialSpeed;
     static int controlType = 0;
     static CGFloat deadzoneStartingTranslation;
@@ -1494,7 +1544,16 @@ static BOOL sYMHoldSpeedActive = NO;
             
             deadzoneStartingTranslation = [panGestureRecognizer translationInView:self.view].y;
             
-            if (controlType == 1) initialBrightness = [UIScreen mainScreen].brightness;
+            if (controlType == 1) {
+                initialBrightness = [UIScreen mainScreen].brightness;
+                if (IS_ENABLED(FakeBrightness)) {
+                    initialDim = YMFakeDimCurrent;
+                } else {
+                    // Feature off: legacy behavior, and clear any dim left over.
+                    initialDim = 0.0f;
+                    if (YMFakeDimCurrent > 0.0f) YMFakeDimApply(0.0f);
+                }
+            }
             else if (controlType == 2) initialVolume = [[AVAudioSession sharedInstance] outputVolume];
             else if (controlType == 3) initialSpeed = [ovcon currentPlaybackRate];
 
@@ -1514,7 +1573,14 @@ static BOOL sYMHoldSpeedActive = NO;
                 if (posSetting == 1) centerY = viewHeight / 2.0;
                 else if (posSetting == 2) centerY = viewHeight * 5.0 / 6.0;
 
-                [self.view bringSubviewToFront:self.YouModGestureHUD];
+                // Keep the HUD readable above the fake-brightness dim layer.
+                if (controlType == 1 && IS_ENABLED(FakeBrightness)) {
+                    UIWindow *dimWindow = YMFakeDimWindow();
+                    if (dimWindow) [dimWindow addSubview:self.YouModGestureHUD];
+                } else if (self.YouModGestureHUD.superview != self.view) {
+                    [self.view addSubview:self.YouModGestureHUD];
+                }
+                [self.YouModGestureHUD.superview bringSubviewToFront:self.YouModGestureHUD];
                 self.YouModGestureHUD.center = CGPointMake(activeWidth / 2, centerY);
             }
         }
@@ -1535,18 +1601,29 @@ static BOOL sYMHoldSpeedActive = NO;
             NSString *percentString = nil;
 
             if (controlType == 1) {
-                float newBrightness = fmaxf(fminf(initialBrightness + delta, 1.0), 0.0);
+                float maxDim = IS_ENABLED(FakeBrightness) ? YMFakeDimMax() : 0.0f;
+                // Slide the virtual brightness; decode the (brightness, dim) pair.
+                float vb = fmaxf(fminf(initialBrightness - initialDim + delta, 1.0), -maxDim);
+                float newBrightness = fmaxf(vb, 0.0f);
+                float newDim = fmaxf(-vb, 0.0f);
                 dispatch_async(dispatch_get_main_queue(), ^{
                     [[UIScreen mainScreen] setBrightness:newBrightness];
+                    if (IS_ENABLED(FakeBrightness)) YMFakeDimApply(newDim);
                 });
                 
-                if (newBrightness <= 0.5f) {
+                if (newBrightness <= 0.5f || newDim > 0.0f) {
                     symbolName = @"sun.min.fill";
                 } else {
                     symbolName = @"sun.max.fill";
                 }
                 
-                percentString = [NSString stringWithFormat:@" %d%%", (int)(newBrightness * 100)];
+                if (maxDim > 0.01f) {
+                    // -100% at full dim, 0% at the brightness floor, +100% at full brightness.
+                    int percent = vb >= 0.0f ? (int)(vb * 100) : (int)(vb / maxDim * 100);
+                    percentString = [NSString stringWithFormat:@" %d%%", percent];
+                } else {
+                    percentString = [NSString stringWithFormat:@" %d%%", (int)(newBrightness * 100)];
+                }
             } else if (controlType == 2) {
                 float newVolume = fmaxf(fminf(initialVolume + delta, 1.0), 0.0);
                 UISlider *volumeSlider = [YouModPlayerGestures volumeSlider];
@@ -1616,6 +1693,10 @@ static BOOL sYMHoldSpeedActive = NO;
             YTPlayerBarController *playerbarcon = [wth valueForKey:@"_delegate"];
             [playerbarcon didScrub:panGestureRecognizer];
         } else if (currentPanMode == 1) {
+            if (controlType == 1 && IS_ENABLED(FakeBrightness)) {
+                // Persist the dim so it survives relaunches like real brightness.
+                [[NSUserDefaults standardUserDefaults] setDouble:YMFakeDimCurrent forKey:FakeBrightnessAlpha];
+            }
             if (IS_ENABLED(GestureHUD)) {
                 [UIView animateWithDuration:0.3 delay:0.5 options:UIViewAnimationOptionCurveEaseOut animations:^{
                     self.YouModGestureHUD.alpha = 0.0;
@@ -2001,7 +2082,18 @@ void YouModRemoveFullscreenActionsButtons(YTELMViewController *controller) {
 %end
 
 %ctor {
+    [[NSUserDefaults standardUserDefaults] registerDefaults:@{
+        FakeBrightness: @YES,
+        FakeBrightnessMaxOpacity: @0.7,
+        FakeBrightnessAlpha: @0.0
+    }];
     %init;
+    // Restore the fake-brightness dim once scenes are up (the window needs one).
+    // Only when player gestures are enabled, otherwise the overlay stays on screen forever.
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        float alpha = (float)[[NSUserDefaults standardUserDefaults] doubleForKey:FakeBrightnessAlpha];
+        if (IS_ENABLED(GestureControls) && IS_ENABLED(FakeBrightness) && alpha > 0.001f) YMFakeDimApply(alpha);
+    });
     YouModConfigureRemoteSkipCommands();
     if (INTFORVAL(WifiQualityIndex) != 0 || INTFORVAL(CellQualityIndex) != 0) {
         [YouModNetworkMonitor startMonitoring];

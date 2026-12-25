@@ -408,6 +408,12 @@
 "RIGHT_SIDE_GESTURE" = "오른쪽 스와이프 제스처";
 "GESTURE_HUD" = "제스처 HUD 표시";
 "GESTURE_HUD_DESC" = "밝기, 볼륨, 재생 속도를 조절할 때 화면에 현재 퍼센트(%)를 표시합니다.";
+/* Fake brightness */
+
+"FAKE_BRIGHTNESS" = "Fake brightness";
+"FAKE_BRIGHTNESS_DESC" = "Keep dimming below minimum system brightness with a black overlay.";
+"FAKE_BRIGHTNESS_MAX" = "Max fake dim";
+"FAKE_BRIGHTNESS_MAX_DESC" = "Maximum overlay opacity, so the UI never goes fully black.";
 "GESTURE_HUD_SIZE" = "제스처 HUD 크기";
 "GESTURE_HUD_SIZE_DESC" = "제스처 HUD의 텍스트와 아이콘 크기를 조절합니다.";
 "SMALL" = "작게 (-1)";
@@ -453,6 +459,10 @@
 "DISABLES_PIP_MINIPLAYER_DESC" = "동영상이 미니플레이어에서 재생되는 동안 PIP를 사용하지 않습니다.";
 "NONBACKGROUND_PIP" = "백그라운드 재생 불가 동영상의 PIP";
 "NONBACKGROUND_PIP_DESC" = "백그라운드에서 재생할 수 없는 동영상도 PIP를 사용합니다.";
+/* Picture in Picture captions */
+
+"PIP_CAPTIONS" = "Captions in PiP";
+"PIP_CAPTIONS_DESC" = "Show video captions inside the picture-in-picture window.";
 "PIP_UNAVAILABLE" = "이 동영상은 PIP 모드를 사용할 수 없습니다";
 "PIP_BUTTON" = "PiP";
 

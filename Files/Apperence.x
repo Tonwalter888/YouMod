@@ -92,19 +92,6 @@ void YouModApplyOLEDCollectionView(ASCollectionView *view, NSString *iden) {
     view.backgroundColor = [UIColor clearColor];
 }
 
-%hook GOODialogContentView
-- (void)didMoveToWindow {
-    %orig;
-    for (UIView *sub in self.subviews) {
-        if ([sub isKindOfClass:%c(YTELMView)]) {
-            UIView *view = sub.subviews[0];
-            view.backgroundColor = YouModLiquidGlassActive() ? [UIColor clearColor] : YMOLEDDynamicColor(view, [UIColor whiteColor]);
-            break;
-        }
-    }
-}
-%end
-
 %hook MDCInkView
 - (void)didMoveToWindow {
     %orig;
@@ -161,6 +148,7 @@ void YouModApplyOLEDCollectionView(ASCollectionView *view, NSString *iden) {
 
     // Pre-iOS 26 and iOS 26+ keyboards are styled differently
     __block CGFloat top = CGFLOAT_MAX, btnH = 0;
+    // using bfs?
     NSMutableArray *vq = [NSMutableArray arrayWithObject:self];
     while (vq.count) {
         UIView *v = vq.firstObject; [vq removeObjectAtIndex:0];
@@ -182,6 +170,7 @@ void YouModApplyOLEDCollectionView(ASCollectionView *view, NSString *iden) {
         CALayer *root = me.window ? me.window.layer : me.layer; if (!root) return;
         Class backdrop = NSClassFromString(@"CABackdropLayer"); if (!backdrop) return;
         NSMutableArray *q = [NSMutableArray arrayWithObject:root];
+        // bfs again
         while (q.count) {
             CALayer *l = q.firstObject; [q removeObjectAtIndex:0];
             for (CALayer *sub in l.sublayers) [q addObject:sub];

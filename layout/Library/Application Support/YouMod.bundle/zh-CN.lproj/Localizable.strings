@@ -408,6 +408,12 @@
 "RIGHT_SIDE_GESTURE" = "右侧滑动手势";
 "GESTURE_HUD" = "显示手势 HUD";
 "GESTURE_HUD_DESC" = "调节亮度、音量或播放速度时在屏幕上显示当前百分比 (%)。";
+/* Fake brightness */
+
+"FAKE_BRIGHTNESS" = "Fake brightness";
+"FAKE_BRIGHTNESS_DESC" = "Keep dimming below minimum system brightness with a black overlay.";
+"FAKE_BRIGHTNESS_MAX" = "Max fake dim";
+"FAKE_BRIGHTNESS_MAX_DESC" = "Maximum overlay opacity, so the UI never goes fully black.";
 "GESTURE_HUD_SIZE" = "手势 HUD 大小";
 "GESTURE_HUD_SIZE_DESC" = "调整手势 HUD 的文字和图标大小。";
 "SMALL" = "小 (-1)";
@@ -453,6 +459,10 @@
 "DISABLES_PIP_MINIPLAYER_DESC" = "Disable PiP while a video plays in the miniplayer.";
 "NONBACKGROUND_PIP" = "Non-backgroundable PiP";
 "NONBACKGROUND_PIP_DESC" = "Enable PiP for videos that can't play in the background.";
+/* Picture in Picture captions */
+
+"PIP_CAPTIONS" = "Captions in PiP";
+"PIP_CAPTIONS_DESC" = "Show video captions inside the picture-in-picture window.";
 "PIP_UNAVAILABLE" = "Picture-in-picture isn't available for this video";
 "PIP_BUTTON" = "PiP";
 

@@ -308,21 +308,15 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
 }
 - (void)willMoveToSuperview:(UIView *)view {
     %orig;
-    if (view && ![view isKindOfClass:%c(GOOShrinkWrapView)] && ![view isKindOfClass:%c(YTContextualWrapView)]) [self avkit_setGlassBackgroundStyle:2];
+    if (view && [view isKindOfClass:%c(YTDraggableView)]) [self avkit_setGlassBackgroundStyle:2];
 }
 %end
 
 %hook GOODialogView
 - (void)setBackgroundColor:(UIColor *)color {
-    if (YouModLiquidGlassActive()) {
-        if ([self.superview isKindOfClass:%c(YTAlertView)]) {
-            NSArray *extraContent = self.extraContentView.subviews;
-            if (extraContent.count == 0 || ![extraContent.firstObject isKindOfClass:%c(YTELMView)]) [self avkit_setGlassBackgroundStyle:2]; 
-            else return %orig;
-        }
-        return %orig([UIColor clearColor]);
-    }
-    %orig(YMOLEDDynamicColor(self, [UIColor whiteColor]));
+    if (![self.superview isKindOfClass:%c(YTAlertView)] && YouModLiquidGlassActive()) color = [UIColor clearColor];
+    else if (color != [UIColor clearColor]) color = YMOLEDDynamicColor(self, [UIColor whiteColor]);
+    %orig(color);
 }
 %end
 %end

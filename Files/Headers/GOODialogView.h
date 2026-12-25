@@ -5,4 +5,5 @@
 @property (nonatomic, assign, readonly) UIView *extraContentView;
 - (NSMutableArray <GOODialogViewAction *> *)actions;
 - (UILabel *)titleLabel;
+- (UILabel *)subtitleLabel;
 @end
