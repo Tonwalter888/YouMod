@@ -12,7 +12,9 @@ BOOL YMHostBundleSupportsLiquidGlass(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         NSString *platformVersion = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"DTPlatformVersion"];
-        if (@available(iOS 26.0, *)) supported = platformVersion != nil &&
+        // Not @available: it fails to link on some Linux toolchains.
+        supported = [NSProcessInfo.processInfo isOperatingSystemAtLeastVersion:(NSOperatingSystemVersion){26, 0, 0}] &&
+                    platformVersion != nil &&
                     [platformVersion compare:@"26.0" options:NSNumericSearch] != NSOrderedAscending;
     });
     return supported;
