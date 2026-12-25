@@ -175,6 +175,17 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
 }
 %end
 
+%hook YTSearchViewControllerImpl
+- (void)viewWillAppear:(BOOL)animated {
+    %orig;
+    UIView *voiceView = [self valueForKey:@"_voiceButtonContainerView"];
+    for (UIView *sub in voiceView.subviews) {
+        if (![sub isKindOfClass:%c(UIButton)]) [sub removeFromSuperview];
+        else YouModApplyLiquidGlassToView(sub, YES);
+    }
+}
+%end
+
 %hook YTSearchBarView
 - (void)setBackgroundColor:(UIColor *)color {
     YouModApplyLiquidGlassToView(self, YES);
