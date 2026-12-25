@@ -246,7 +246,7 @@ void YouModFilterShortsDisplayView(_ASDisplayView *view, NSString *iden) {
 %hook YTReelWatchPlaybackOverlayView
 - (void)layoutActionBar {
     %orig;
-    if (!IS_ENABLED(RemoveShortsLikeButton) && !IS_ENABLED(RemoveShortsCommentButton) && !IS_ENABLED(RemoveShortsShareButton) && !IS_ENABLED(RemoveShortsRemixButton) && !IS_ENABLED(RemoveShortsSoundMetadataButton) && !IS_ENABLED(RemoveShortsSaveButton)) return;
+    if (!IS_ENABLED(RemoveShortsLikeButton) && !IS_ENABLED(RemoveShortsCommentButton) && !IS_ENABLED(RemoveShortsShareButton) && !IS_ENABLED(RemoveShortsRemixButton) && !IS_ENABLED(RemoveShortsSoundMetadataButton) && !IS_ENABLED(RemoveShortsSaveButton) && !IS_ENABLED(RemoveShortsAskButton)) return;
     _ASDisplayView *view = nil;
     @try {
         view = [self valueForKey:@"_playerOverlayView"];
@@ -270,7 +270,7 @@ void YouModFilterShortsDisplayView(_ASDisplayView *view, NSString *iden) {
 %hook YTShortsContentPresenterView
 - (void)layoutSubviews {
     %orig;
-    if (!IS_ENABLED(RemoveShortsLikeButton) && !IS_ENABLED(RemoveShortsCommentButton) && !IS_ENABLED(RemoveShortsShareButton) && !IS_ENABLED(RemoveShortsRemixButton) && !IS_ENABLED(RemoveShortsSoundMetadataButton) && !IS_ENABLED(RemoveShortsSaveButton)) return;
+    if (!IS_ENABLED(RemoveShortsLikeButton) && !IS_ENABLED(RemoveShortsCommentButton) && !IS_ENABLED(RemoveShortsShareButton) && !IS_ENABLED(RemoveShortsRemixButton) && !IS_ENABLED(RemoveShortsSoundMetadataButton) && !IS_ENABLED(RemoveShortsSaveButton) && !IS_ENABLED(RemoveShortsAskButton)) return;
     _ASDisplayView *view = [self valueForKey:@"_overlayView"];
     _ASDisplayView *check = view;
     while (view.subviews.count == 1) view = view.subviews[0];

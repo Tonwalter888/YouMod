@@ -128,9 +128,44 @@ static NSData *ymFilterButtons(NSData *data, YMHiddenButtons hide, int depth) {
     return changed ? result : nil;
 }
 
+static NSData *ymFilterTopBar(NSData *data, int depth) {
+    NSArray<NSArray *> *fields = ymFields(data);
+    if (!fields || depth > 24) return nil;
+
+    NSNumber *row = nil;
+    NSCountedSet *repeats = [NSCountedSet set];
+    for (NSArray *field in fields) {
+        if (field.count < 3) continue;
+        [repeats addObject:field[0]];
+        if (ymContains(field[2], "id.reel_more_button")) row = field[0];
+    }
+    if ([repeats countForObject:row] < 2) row = nil;
+
+    BOOL changed = NO;
+    NSMutableData *result = [NSMutableData data];
+    for (NSArray *field in fields) {
+        NSData *payload = field.count > 2 ? field[2] : nil;
+        NSData *replacement = nil;
+        if (payload && ymContains(payload, "id.reel_more_button")) {
+            replacement = ymFilterTopBar(payload, depth + 1);
+        } else if (payload && [field[0] isEqual:row] && ymContains(payload, "spark")) {
+            changed = YES;
+            continue;
+        }
+        if (replacement) {
+            ymAppendMessage(result, [field[0] unsignedLongLongValue], replacement);
+            changed = YES;
+        } else {
+            [result appendData:field[1]];
+        }
+    }
+    return changed ? result : nil;
+}
+
 // --- end of protobuf filtering ---
 
 static YMHiddenButtons ymHidden;
+static BOOL ymHideShortsAsk;
 
 static NSArray *ymSingleSegmentChildren(NSArray *children) {
     if (children.count != 3) return nil;
@@ -161,6 +196,7 @@ static NSArray *ymSingleSegmentChildren(NSArray *children) {
 %hook YTIElementRenderer
 - (NSData *)elementData {
     NSData *data = %orig;
+    if (ymHideShortsAsk && data && ymContains(data, "top_bar.eml")) return ymFilterTopBar(data, 0) ?: data;
     if (!data || !(ymContains(data, "video_action_bar.eml") || ymContains(data, "quick_actions.eml"))) return data;
     return ymFilterButtons(data, ymHidden, 0) ?: data;
 }
@@ -173,7 +209,8 @@ static NSArray *ymSingleSegmentChildren(NSArray *children) {
         IS_ENABLED(RemoveVideoDownloadButton), IS_ENABLED(RemoveVideoClipButton),
         IS_ENABLED(RemoveVideoRemixButton), IS_ENABLED(RemoveVideoLiveChatButton),
     };
-    if (ymHidden.like || ymHidden.dislike || ymHidden.share || ymHidden.save || ymHidden.download || ymHidden.clip || ymHidden.remix || ymHidden.liveChat) {
+    ymHideShortsAsk = IS_ENABLED(RemoveShortsAskButton);
+    if (ymHideShortsAsk || ymHidden.like || ymHidden.dislike || ymHidden.share || ymHidden.save || ymHidden.download || ymHidden.clip || ymHidden.remix || ymHidden.liveChat) {
         %init;
     }
     if (ymHidden.like != ymHidden.dislike) {
