@@ -14,8 +14,7 @@ BOOL YMHostBundleSupportsLiquidGlass(void) {
         NSString *platformVersion = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"DTPlatformVersion"];
         // Not @available: it fails to link on some Linux toolchains.
         supported = [NSProcessInfo.processInfo isOperatingSystemAtLeastVersion:(NSOperatingSystemVersion){26, 0, 0}] &&
-                    platformVersion != nil &&
-                    [platformVersion compare:@"26.0" options:NSNumericSearch] != NSOrderedAscending;
+                    platformVersion != nil && [platformVersion compare:@"26.0" options:NSNumericSearch] != NSOrderedAscending;
     });
     return supported;
 }

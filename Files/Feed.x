@@ -32,7 +32,6 @@
 %end
 
 // Hide voice search button
-
 %hook YTSearchViewController
 - (void)viewDidLoad {
     %orig;

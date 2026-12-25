@@ -335,7 +335,9 @@ static void YMPiPDebouncedClear(void) {
     if (YMPiPCaptionClearPending) return;
     YMPiPCaptionClearPending = YES;
     NSUInteger epoch = YMPiPCaptionEpoch;
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.3 * NSEC_PER_SEC)),
+    // 0.5s covers short cue gaps and update-tick jitter without letting real
+    // gaps linger noticeably.
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)),
                    dispatch_get_main_queue(), ^{
         YMPiPCaptionClearPending = NO;
         if (epoch != YMPiPCaptionEpoch) return; // newer content landed
@@ -371,12 +373,15 @@ static void YMPiPRenderCaptions(void) {
         CGSize target = CaptionOverlay.bounds.size;
         if (target.width > 0 && target.height > 0) {
             captionView.bounds = (CGRect){captionView.bounds.origin, target};
-            [captionView setNeedsLayout];
-            [captionView layoutIfNeeded];
             size = captionView.bounds.size;
             relaidOut = YES;
         }
     }
+    // Lay the surface out before measuring: at a cue swap the new labels can be
+    // pending layout (which runs at CA commit, after our async render), and a
+    // stale crop rendered for one frame blinks until the next render corrects.
+    [captionView setNeedsLayout];
+    [captionView layoutIfNeeded];
 
     UIImage *image = nil;
     BOOL hasContent = NO;

@@ -474,7 +474,7 @@
 /* Picture in Picture captions */
 
 "PIP_CAPTIONS" = "คำบรรยายใน PiP";
-"PIP_CAPTIONS_DESC" = "แสดงคำบรรยายวิดีโอในหน้าต่างภาพซ้อนภาพ (PiP)";
+"PIP_CAPTIONS_DESC" = "แสดงคำบรรยายวิดีโอใน PiP";
 "PIP_UNAVAILABLE" = "ไม่สามารถใช้ PiP กับวิดีโอนี้ได้";
 "PIP_BUTTON" = "PiP";
 
