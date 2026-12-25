@@ -12,7 +12,7 @@ BOOL YMHostBundleSupportsLiquidGlass(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         NSString *platformVersion = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"DTPlatformVersion"];
-        supported = platformVersion != nil &&
+        if (@available(iOS 26.0, *)) supported = platformVersion != nil &&
                     [platformVersion compare:@"26.0" options:NSNumericSearch] != NSOrderedAscending;
     });
     return supported;
@@ -319,7 +319,7 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
 }
 - (void)willMoveToSuperview:(UIView *)view {
     %orig;
-    if (view && [view isKindOfClass:%c(YTDraggableView)]) [self avkit_setGlassBackgroundStyle:2];
+    if (YouModLiquidGlassActive() && view && [view isKindOfClass:%c(YTDraggableView)]) [self avkit_setGlassBackgroundStyle:2];
 }
 %end
 
