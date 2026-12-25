@@ -399,6 +399,12 @@
 #define RemoveVideoClipButton @"YouModRemoveVideoClipButton"
 #define RemoveVideoRemixButton @"YouModRemoveVideoRemixButton"
 #define RemoveVideoLiveChatButton @"YouModRemoveVideoLiveChatButton"
+#define RemoveVideoAskButton @"YouModRemoveVideoAskButton"
+#define RemoveVideoCommentsButton @"YouModRemoveVideoCommentsButton"
+#define RemoveVideoThanksButton @"YouModRemoveVideoThanksButton"
+#define RemoveVideoHypeButton @"YouModRemoveVideoHypeButton"
+#define RemoveVideoStopAdsButton @"YouModRemoveVideoStopAdsButton"
+#define RemoveVideoReportButton @"YouModRemoveVideoReportButton"
 #define AutoFeedMute @"YouModAutoFeedMute"
 // PiP (PiP.x)
 #define EnablePiP @"YouModEnablePiP"

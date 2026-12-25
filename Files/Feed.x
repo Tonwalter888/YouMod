@@ -32,8 +32,6 @@
 %end
 
 // Hide voice search button
-@interface YTSearchViewControllerImpl : UIViewController
-@end
 
 %hook YTSearchViewController
 - (void)viewDidLoad {
