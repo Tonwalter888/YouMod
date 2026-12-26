@@ -1,8 +1,8 @@
 Package: dev.water888.youmod
 Name: YouMod
-Version: 2.1
+Version: 0.0.0-dev
 Architecture: iphoneos-arm
-Description: A lightweight YouTube enhancer
+Description: A FOSS YouTube enhancer with downloads, SponsorBlock, DeArrow, ad removal and deep interface customization
 Maintainer: Tonwalter888, G Rohit, ZomkaDEV
 Author: Tonwalter888
 Section: Tweaks
