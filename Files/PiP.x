@@ -5,12 +5,45 @@
 // config and playability status, starts only from the overlay button, is
 // disabled in the miniplayer, and can cover non-backgroundable videos.
 #import "Headers.h"
+#import <objc/runtime.h>
 
 #pragma mark - State
 
 static BOOL YMFromUser = NO;
 static BOOL YMPiPDisabled = NO;
 static BOOL YMSingleVideoLiveOverride = NO;
+
+#pragma mark - PiP transition guard
+
+// Re-entering the PiP pipeline while a start/stop (or the restore when coming
+// back to the app) is still in flight deadlocks AVKit/YouTube's PiP machinery
+// and freezes the whole app. Every PiP activity stamps a short hold-off window
+// during which overlay-button taps are swallowed.
+static NSTimeInterval YMPiPTransitionAt = 0;
+
+static void YMPiPNoteTransition(void) {
+    YMPiPTransitionAt = [NSDate timeIntervalSinceReferenceDate];
+}
+
+static BOOL YMPiPTransitionRecent(void) {
+    return [NSDate timeIntervalSinceReferenceDate] - YMPiPTransitionAt < 1.5;
+}
+
+// The system PiP controller is stable public API, so its start/stop is the
+// reliable place to observe transitions regardless of who initiated them.
+%hook AVPictureInPictureController
+
+- (void)startPictureInPicture {
+    YMPiPNoteTransition();
+    %orig;
+}
+
+- (void)stopPictureInPicture {
+    YMPiPNoteTransition();
+    %orig;
+}
+
+%end
 
 #pragma mark - Activation
 
@@ -19,9 +52,18 @@ static BOOL YMSingleVideoLiveOverride = NO;
 // older builds; canEnable*/activatePiPController on 20.21.6 and 21.49.5).
 static BOOL YMActivatePiPBase(YTPlayerPIPController *controller) {
     if (!controller) return NO;
+    MLPIPController *pip = [controller valueForKey:@"_pipController"];
+    AVPictureInPictureController *avpip = [pip valueForKey:@"_pictureInPictureController"];
+    // A transition is still settling: swallow the tap instead of re-entering.
+    if (YMPiPTransitionRecent()) return YES;
+    // Toggle: an active session is restored back into the app, never re-started.
+    if (avpip.isPictureInPictureActive) {
+        YMPiPNoteTransition();
+        [avpip stopPictureInPicture];
+        return YES;
+    }
     id <YTBackgroundabilityPolicy> backgroundability = [controller valueForKey:@"_backgroundabilityPolicy"];
     if (!backgroundability.playableInPiPByUserSettings) return NO;
-    MLPIPController *pip = [controller valueForKey:@"_pipController"];
     if ([controller respondsToSelector:@selector(maybeEnablePictureInPicture)])
         [controller maybeEnablePictureInPicture];
     else if ([controller respondsToSelector:@selector(maybeInvokePictureInPicture)])
@@ -37,8 +79,10 @@ static BOOL YMActivatePiPBase(YTPlayerPIPController *controller) {
                 [pip startPictureInPicture];
         }
     }
-    AVPictureInPictureController *avpip = [pip valueForKey:@"_pictureInPictureController"];
-    if (avpip.pictureInPicturePossible) [avpip startPictureInPicture];
+    if (avpip && avpip.pictureInPicturePossible) {
+        YMPiPNoteTransition();
+        [avpip startPictureInPicture];
+    }
     return YES;
 }
 
@@ -100,20 +144,14 @@ static void YMActivatePiP(YTPlayerViewController *player) {
 // only: never by dismissing the app. YouTube passes an argument to
 // appWillResignActive: on older builds and none on newer ones, so both selectors
 // are hooked.
+// These two exist in every supported YouTube build (verified against the
+// 20.21.6 and 21.51.1 class dumps), so they can stay ungated.
 %hook YTPlayerPIPController
-
-- (void)appWillResignActive:(id)arg {
-    if (IS_ENABLED(PiPButtonOnly) && !YMFromUser) return;
-    %orig;
-}
-
-- (void)appWillResignActive {
-    if (IS_ENABLED(PiPButtonOnly) && !YMFromUser) return;
-    %orig;
-}
 
 - (void)didStopPictureInPicture {
     YMFromUser = NO;
+    // The restore/teardown animation may still be running after this point.
+    YMPiPNoteTransition();
     %orig;
 }
 
@@ -125,12 +163,51 @@ static void YMActivatePiP(YTPlayerViewController *player) {
     return value;
 }
 
+%end
+
+// The selectors below exist only on some YouTube builds. Hooking a selector the
+// class does not implement adds a phantom method whose %orig is NULL/undefined,
+// which crashes or hangs the app the moment anything calls it (21.51.1 has
+// appWillResignActive without an argument, 20.21.6 the opposite, and neither
+// has canInvokePictureInPicture). Only hook what is really there.
+%group YTPIPAppResignWithArg
+
+%hook YTPlayerPIPController
+
+- (void)appWillResignActive:(id)arg {
+    if (IS_ENABLED(PiPButtonOnly) && !YMFromUser) return;
+    %orig;
+}
+
+%end
+
+%end
+
+%group YTPIPAppResignNoArg
+
+%hook YTPlayerPIPController
+
+- (void)appWillResignActive {
+    if (IS_ENABLED(PiPButtonOnly) && !YMFromUser) return;
+    %orig;
+}
+
+%end
+
+%end
+
+%group YTPIPCanInvoke
+
+%hook YTPlayerPIPController
+
 - (BOOL)canInvokePictureInPicture {
     YMSingleVideoLiveOverride = YES;
     BOOL value = %orig;
     YMSingleVideoLiveOverride = NO;
     return value;
 }
+
+%end
 
 %end
 
@@ -228,6 +305,7 @@ NSArray<YMSettingsItem *> *YMPiPSettingsItems(void) {
         [YMToggle(LOC(@"PIP_BUTTON_ONLY"), LOC(@"PIP_BUTTON_ONLY_DESC"), PiPButtonOnly) visibleWhenBoolKey:EnablePiP],
         [YMToggle(LOC(@"DISABLES_PIP_MINIPLAYER"), LOC(@"DISABLES_PIP_MINIPLAYER_DESC"), DisablePipMiniplayer) visibleWhenBoolKey:EnablePiP],
         [YMToggle(LOC(@"NONBACKGROUND_PIP"), LOC(@"NONBACKGROUND_PIP_DESC"), NonBackgroundPip) visibleWhenBoolKey:EnablePiP],
+        [YMToggle(LOC(@"PIP_CAPTIONS"), LOC(@"PIP_CAPTIONS_DESC"), PiPCaptions) visibleWhenBoolKey:EnablePiP],
     ];
 }
 
@@ -256,4 +334,15 @@ NSArray<YMSettingsItem *> *YMPiPSettingsItems(void) {
     YMRegisterOverlayButton(pipButton);
     if (!IS_ENABLED(EnablePiP)) return;
     %init;
+    // Version-gated hooks: only initialize a group when the class really
+    // implements its selector (see the note above the groups).
+    Class pipClass = %c(YTPlayerPIPController);
+    if (pipClass) {
+        if (class_getInstanceMethod(pipClass, @selector(appWillResignActive:)))
+            %init(YTPIPAppResignWithArg);
+        if (class_getInstanceMethod(pipClass, @selector(appWillResignActive)))
+            %init(YTPIPAppResignNoArg);
+        if (class_getInstanceMethod(pipClass, @selector(canInvokePictureInPicture)))
+            %init(YTPIPCanInvoke);
+    }
 }

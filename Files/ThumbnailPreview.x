@@ -44,12 +44,12 @@
     UITapGestureRecognizer *doubleTap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(handleDoubleTap:)];
     doubleTap.numberOfTapsRequired = 2;
     [self.scrollView addGestureRecognizer:doubleTap];
-
     UIImageSymbolConfiguration *iconConfig = [UIImageSymbolConfiguration configurationWithPointSize:22 weight:UIImageSymbolWeightSemibold];
     UIButton *closeBtn = [UIButton buttonWithType:UIButtonTypeCustom];
     [closeBtn setImage:[UIImage systemImageNamed:@"xmark" withConfiguration:iconConfig] forState:UIControlStateNormal];
     closeBtn.tintColor = [UIColor whiteColor];
-    closeBtn.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.4];
+    closeBtn.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.3];
+    if (YMHostBundleSupportsLiquidGlass()) YouModApplyLiquidGlassToView(closeBtn, NO);
     closeBtn.layer.cornerRadius = 25; 
     closeBtn.translatesAutoresizingMaskIntoConstraints = NO;
     [closeBtn addTarget:self action:@selector(closeTapped) forControlEvents:UIControlEventTouchUpInside];
@@ -58,7 +58,8 @@
     UIButton *moreBtn = [UIButton buttonWithType:UIButtonTypeCustom];
     [moreBtn setImage:[UIImage systemImageNamed:@"square.and.arrow.up" withConfiguration:iconConfig] forState:UIControlStateNormal];
     moreBtn.tintColor = [UIColor whiteColor];
-    moreBtn.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.4];
+    moreBtn.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.3];
+    if (YMHostBundleSupportsLiquidGlass()) YouModApplyLiquidGlassToView(moreBtn, NO);
     moreBtn.layer.cornerRadius = 25;
     moreBtn.translatesAutoresizingMaskIntoConstraints = NO;
     [moreBtn addTarget:self action:@selector(moreTapped:) forControlEvents:UIControlEventTouchUpInside];

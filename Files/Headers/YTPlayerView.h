@@ -6,4 +6,5 @@
 @property (nonatomic, strong, readwrite) UIView *overlayView; // Usually YTMainAppVideoPlayerOverlayView
 - (YTPlaybackControllerUIWrapper *)playerViewDelegate;
 - (UIView *)renderingView;
+- (void)didPinch:(UIPinchGestureRecognizer *)gestureRecognizer;
 @end

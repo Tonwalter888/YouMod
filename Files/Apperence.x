@@ -40,9 +40,7 @@ void YouModApplyOLEDToDisplayView(_ASDisplayView *view, NSString *iden) {
             view.backgroundColor = [UIColor clearColor];
             return;
         }
-        if (IS_ENABLED(OLEDTheme)) {
-            view.backgroundColor = YMOLEDDynamicColor(view, [UIColor clearColor]);
-        }
+        if (IS_ENABLED(OLEDTheme)) view.backgroundColor = YMOLEDDynamicColor(view, [UIColor clearColor]);
         return;
     }
     if (!IS_ENABLED(OLEDTheme)) return;
@@ -60,11 +58,10 @@ void YouModApplyOLEDToDisplayView(_ASDisplayView *view, NSString *iden) {
         ];
     });
     if ([blackViews containsObject:iden]) {
-        view.backgroundColor = YMOLEDDynamicColor(view, [UIColor clearColor]);
+        view.backgroundColor = [UIColor clearColor];
     } else if ([iden isEqualToString:@"id.elements.components.filter_chip_bar"]) {
-        UIColor *dynamicColor = YMOLEDDynamicColor(view, [UIColor clearColor]);
-        view.backgroundColor = dynamicColor;
-        view.superview.backgroundColor = dynamicColor;
+        view.backgroundColor = [UIColor clearColor];
+        view.superview.backgroundColor = [UIColor clearColor];
     } else if ([iden isEqualToString:@"eml.live_chat_text_message"] && [controller isKindOfClass:%c(YCHAsyncLiveChatCollectionViewController)]) {
         YCHAsyncLiveChatCollectionViewController *con = (YCHAsyncLiveChatCollectionViewController *)controller;
         if ([con.view isKindOfClass:%c(YCHAsyncLiveChatImmersiveCollectionView)]) return;
@@ -77,7 +74,7 @@ void YouModApplyOLEDToDisplayView(_ASDisplayView *view, NSString *iden) {
         } @catch (id ex) {}
         if (desc != nil && ([desc containsString:@"live_chat_buy_flow_panel_header.eml"]
             || [desc containsString:@"missing_content_view.eml"])) {
-            view.backgroundColor = YMOLEDDynamicColor(view, [UIColor clearColor]);
+            view.backgroundColor = [UIColor clearColor];
         } else {
             desc = nil;
             @try {
@@ -85,30 +82,15 @@ void YouModApplyOLEDToDisplayView(_ASDisplayView *view, NSString *iden) {
             } @catch (id ex) {
                 return;
             }
-            if (desc != nil && [desc containsString:@"macro_markers_list_item.eml"]) {
-                view.backgroundColor = YMOLEDDynamicColor(view, [UIColor clearColor]);
-            }
+            if (desc != nil && [desc containsString:@"macro_markers_list_item.eml"]) view.backgroundColor = [UIColor clearColor];
         }
     }
 }
 
 void YouModApplyOLEDCollectionView(ASCollectionView *view, NSString *iden) {
     if (!IS_ENABLED(OLEDTheme) || ![iden isEqualToString:@"eml.chip_bar_collection"]) return;
-    view.backgroundColor = YMOLEDDynamicColor(view, [UIColor clearColor]);
+    view.backgroundColor = [UIColor clearColor];
 }
-
-%hook GOODialogContentView
-- (void)didMoveToWindow {
-    %orig;
-    for (UIView *sub in self.subviews) {
-        if ([sub isKindOfClass:%c(YTELMView)]) {
-            UIView *view = sub.subviews[0];
-            view.backgroundColor = YouModLiquidGlassActive() ? [UIColor clearColor] : YMOLEDDynamicColor(view, [UIColor whiteColor]);
-            break;
-        }
-    }
-}
-%end
 
 %hook MDCInkView
 - (void)didMoveToWindow {
@@ -133,7 +115,7 @@ void YouModApplyOLEDCollectionView(ASCollectionView *view, NSString *iden) {
     %orig;
     if (!view) return;
     UIView *sub = view.subviews.firstObject;
-    sub.backgroundColor = YMOLEDDynamicColor(sub, [UIColor clearColor]);
+    sub.backgroundColor = [UIColor clearColor];
 }
 %end
 %end
@@ -166,6 +148,7 @@ void YouModApplyOLEDCollectionView(ASCollectionView *view, NSString *iden) {
 
     // Pre-iOS 26 and iOS 26+ keyboards are styled differently
     __block CGFloat top = CGFLOAT_MAX, btnH = 0;
+    // using bfs?
     NSMutableArray *vq = [NSMutableArray arrayWithObject:self];
     while (vq.count) {
         UIView *v = vq.firstObject; [vq removeObjectAtIndex:0];
@@ -187,6 +170,7 @@ void YouModApplyOLEDCollectionView(ASCollectionView *view, NSString *iden) {
         CALayer *root = me.window ? me.window.layer : me.layer; if (!root) return;
         Class backdrop = NSClassFromString(@"CABackdropLayer"); if (!backdrop) return;
         NSMutableArray *q = [NSMutableArray arrayWithObject:root];
+        // bfs again
         while (q.count) {
             CALayer *l = q.firstObject; [q removeObjectAtIndex:0];
             for (CALayer *sub in l.sublayers) [q addObject:sub];
@@ -240,6 +224,7 @@ void YouModApplyOLEDCollectionView(ASCollectionView *view, NSString *iden) {
 %end
 
 %ctor {
+    %init;
     if (IS_ENABLED(OLEDTheme)) %init(OLEDTheme);
     if (IS_ENABLED(OLEDKeyboard)) %init(OLEDKeyboard);
 }

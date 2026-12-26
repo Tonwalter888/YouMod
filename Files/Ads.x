@@ -490,7 +490,7 @@ static BOOL hasMiniAppAd(YTIGetMiniAppAdsResponse *response) {
     if (hasMiniAppAd(response)) return;
     %orig;
 }
-// 21.49+: the method above was renamed, and a second path with the source web view was added.
+// 21.49+: renamed, and a second path with the source web view was added.
 - (void)legacyHandleGetMiniAppAdsResponse:(YTIGetMiniAppAdsResponse *)response model:(id)model miniAppContext:(id)context triggerType:(int)type rewardId:(id)rewardId messageID:(id)messageID sender:(id)sender completionBlock:(id)block {
     if (hasMiniAppAd(response)) return;
     %orig;

@@ -267,6 +267,10 @@
 "HIDE_SPONSOR_BUTTON_DESC" = "Hide the sponsor button under the video and in the Shorts overlay.";
 "DEARROW_THUMBNAILS" = "DeArrow thumbnails";
 "DEARROW_THUMBNAILS_DESC" = "Replace video thumbnails with DeArrow thumbnails or random-time screenshots.";
+"DEARROW_TITLES" = "DeArrow titles";
+"DEARROW_TITLES_DESC" = "Replace video titles with community titles from DeArrow, where one exists.";
+"SB_ATTRIBUTION" = "Uses SponsorBlock data from sponsor.ajay.app";
+"DEARROW_ATTRIBUTION" = "Uses DeArrow data from dearrow.ajay.app";
 
 /* Player */
 
@@ -371,6 +375,18 @@
 "REMOVE_VIDEO_REMIX_BUTTON_DESC" = "移除视频播放器下方及全屏播放界面中的混剪按钮。";
 "REMOVE_VIDEO_LIVE_CHAT_BUTTON" = "移除直播聊天按钮";
 "REMOVE_VIDEO_LIVE_CHAT_BUTTON_DESC" = "移除视频播放器下方及全屏播放界面中的直播聊天按钮。";
+"REMOVE_VIDEO_ASK_BUTTON" = "Remove ask button";
+"REMOVE_VIDEO_ASK_BUTTON_DESC" = "Removes the ask button under the video player and in fullscreen overlay.";
+"REMOVE_VIDEO_COMMENTS_BUTTON" = "Remove comments button";
+"REMOVE_VIDEO_COMMENTS_BUTTON_DESC" = "Removes the comments button under the video player and in fullscreen overlay.";
+"REMOVE_VIDEO_THANKS_BUTTON" = "Remove Thanks button";
+"REMOVE_VIDEO_THANKS_BUTTON_DESC" = "Removes the Thanks button under the video player and in fullscreen overlay.";
+"REMOVE_VIDEO_HYPE_BUTTON" = "Remove Hype button";
+"REMOVE_VIDEO_HYPE_BUTTON_DESC" = "Removes the Hype button under the video player and in fullscreen overlay.";
+"REMOVE_VIDEO_STOP_ADS_BUTTON" = "Remove stop ads button";
+"REMOVE_VIDEO_STOP_ADS_BUTTON_DESC" = "Removes the stop ads button under the video player and in fullscreen overlay.";
+"REMOVE_VIDEO_REPORT_BUTTON" = "Remove report button";
+"REMOVE_VIDEO_REPORT_BUTTON_DESC" = "Removes the report button under the video player and in fullscreen overlay.";
 "CONTROL_CENTER" = "控制中心";
 "SKIP_BACKWARD" = "快退";
 "SKIP_BACKWARD_DESC" = "Replaces the previous track button in Control Center, Lock Screen, Bluetooth, and CarPlay with a skip backward button by a set number of seconds.";
@@ -408,6 +424,12 @@
 "RIGHT_SIDE_GESTURE" = "右侧滑动手势";
 "GESTURE_HUD" = "显示手势 HUD";
 "GESTURE_HUD_DESC" = "调节亮度、音量或播放速度时在屏幕上显示当前百分比 (%)。";
+/* Fake brightness */
+
+"FAKE_BRIGHTNESS" = "Fake brightness";
+"FAKE_BRIGHTNESS_DESC" = "Keep dimming below minimum system brightness with a black overlay.";
+"FAKE_BRIGHTNESS_MAX" = "Max fake dim";
+"FAKE_BRIGHTNESS_MAX_DESC" = "Maximum overlay opacity, so the UI never goes fully black.";
 "GESTURE_HUD_SIZE" = "手势 HUD 大小";
 "GESTURE_HUD_SIZE_DESC" = "调整手势 HUD 的文字和图标大小。";
 "SMALL" = "小 (-1)";
@@ -453,6 +475,10 @@
 "DISABLES_PIP_MINIPLAYER_DESC" = "Disable PiP while a video plays in the miniplayer.";
 "NONBACKGROUND_PIP" = "Non-backgroundable PiP";
 "NONBACKGROUND_PIP_DESC" = "Enable PiP for videos that can't play in the background.";
+/* Picture in Picture captions */
+
+"PIP_CAPTIONS" = "Captions in PiP";
+"PIP_CAPTIONS_DESC" = "Show video captions inside the picture-in-picture window.";
 "PIP_UNAVAILABLE" = "Picture-in-picture isn't available for this video";
 "PIP_BUTTON" = "PiP";
 
@@ -488,6 +514,8 @@
 "REMOVE_SHORTS_CENTER_LENS_BUTTON_DESC" = "Removes the lens button from the center of the Shorts overlay.";
 "REMOVE_SHORTS_SUB_BUTTON" = "Remove subscribe button";
 "REMOVE_SHORTS_SUB_BUTTON_DESC" = "Removes the subscribe button from the Shorts overlay.";
+"REMOVE_SHORTS_JOIN_BUTTON" = "Remove join button";
+"REMOVE_SHORTS_JOIN_BUTTON_DESC" = "Removes the channel membership button from the Shorts overlay.";
 "HIDE_SHORTS_DISCLOSURE" = "隐藏“赚取佣金”标识";
 "HIDE_SHORTS_DISCLOSURE_DESC" = "隐藏 Shorts 中的“赚取佣金”披露标识。";
 "REMOVE_SHORTS_VIDEO_TITLE" = "Remove video title";

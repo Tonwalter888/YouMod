@@ -267,6 +267,10 @@
 "HIDE_SPONSOR_BUTTON_DESC" = "동영상 아래와 Shorts 오버레이의 멤버십 가입 버튼을 숨깁니다.";
 "DEARROW_THUMBNAILS" = "DeArrow 썸네일";
 "DEARROW_THUMBNAILS_DESC" = "동영상 썸네일을 DeArrow 썸네일이나 임의 시점의 화면으로 바꿉니다.";
+"DEARROW_TITLES" = "DeArrow titles";
+"DEARROW_TITLES_DESC" = "Replace video titles with community titles from DeArrow, where one exists.";
+"SB_ATTRIBUTION" = "Uses SponsorBlock data from sponsor.ajay.app";
+"DEARROW_ATTRIBUTION" = "Uses DeArrow data from dearrow.ajay.app";
 
 /* Player */
 
@@ -371,6 +375,18 @@
 "REMOVE_VIDEO_REMIX_BUTTON_DESC" = "동영상 플레이어 아래와 전체화면 오버레이에서 리믹스 버튼을 제거합니다.";
 "REMOVE_VIDEO_LIVE_CHAT_BUTTON" = "실시간 채팅 버튼 제거";
 "REMOVE_VIDEO_LIVE_CHAT_BUTTON_DESC" = "동영상 플레이어 아래와 전체화면 오버레이에서 실시간 채팅 버튼을 제거합니다.";
+"REMOVE_VIDEO_ASK_BUTTON" = "Remove ask button";
+"REMOVE_VIDEO_ASK_BUTTON_DESC" = "Removes the ask button under the video player and in fullscreen overlay.";
+"REMOVE_VIDEO_COMMENTS_BUTTON" = "Remove comments button";
+"REMOVE_VIDEO_COMMENTS_BUTTON_DESC" = "Removes the comments button under the video player and in fullscreen overlay.";
+"REMOVE_VIDEO_THANKS_BUTTON" = "Remove Thanks button";
+"REMOVE_VIDEO_THANKS_BUTTON_DESC" = "Removes the Thanks button under the video player and in fullscreen overlay.";
+"REMOVE_VIDEO_HYPE_BUTTON" = "Remove Hype button";
+"REMOVE_VIDEO_HYPE_BUTTON_DESC" = "Removes the Hype button under the video player and in fullscreen overlay.";
+"REMOVE_VIDEO_STOP_ADS_BUTTON" = "Remove stop ads button";
+"REMOVE_VIDEO_STOP_ADS_BUTTON_DESC" = "Removes the stop ads button under the video player and in fullscreen overlay.";
+"REMOVE_VIDEO_REPORT_BUTTON" = "Remove report button";
+"REMOVE_VIDEO_REPORT_BUTTON_DESC" = "Removes the report button under the video player and in fullscreen overlay.";
 "CONTROL_CENTER" = "제어 센터";
 "SKIP_BACKWARD" = "뒤로 건너뛰기";
 "SKIP_BACKWARD_DESC" = "제어 센터, 잠금 화면, Bluetooth, CarPlay의 이전 트랙 버튼을 지정한 초만큼 뒤로 건너뛰는 버튼으로 바꿉니다.";
@@ -408,6 +424,12 @@
 "RIGHT_SIDE_GESTURE" = "오른쪽 스와이프 제스처";
 "GESTURE_HUD" = "제스처 HUD 표시";
 "GESTURE_HUD_DESC" = "밝기, 볼륨, 재생 속도를 조절할 때 화면에 현재 퍼센트(%)를 표시합니다.";
+/* Fake brightness */
+
+"FAKE_BRIGHTNESS" = "Fake brightness";
+"FAKE_BRIGHTNESS_DESC" = "Keep dimming below minimum system brightness with a black overlay.";
+"FAKE_BRIGHTNESS_MAX" = "Max fake dim";
+"FAKE_BRIGHTNESS_MAX_DESC" = "Maximum overlay opacity, so the UI never goes fully black.";
 "GESTURE_HUD_SIZE" = "제스처 HUD 크기";
 "GESTURE_HUD_SIZE_DESC" = "제스처 HUD의 텍스트와 아이콘 크기를 조절합니다.";
 "SMALL" = "작게 (-1)";
@@ -453,6 +475,10 @@
 "DISABLES_PIP_MINIPLAYER_DESC" = "동영상이 미니플레이어에서 재생되는 동안 PIP를 사용하지 않습니다.";
 "NONBACKGROUND_PIP" = "백그라운드 재생 불가 동영상의 PIP";
 "NONBACKGROUND_PIP_DESC" = "백그라운드에서 재생할 수 없는 동영상도 PIP를 사용합니다.";
+/* Picture in Picture captions */
+
+"PIP_CAPTIONS" = "Captions in PiP";
+"PIP_CAPTIONS_DESC" = "Show video captions inside the picture-in-picture window.";
 "PIP_UNAVAILABLE" = "이 동영상은 PIP 모드를 사용할 수 없습니다";
 "PIP_BUTTON" = "PiP";
 
@@ -488,6 +514,8 @@
 "REMOVE_SHORTS_CENTER_LENS_BUTTON_DESC" = "Shorts 오버레이 중앙의 렌즈 버튼을 제거합니다.";
 "REMOVE_SHORTS_SUB_BUTTON" = "구독 버튼 제거";
 "REMOVE_SHORTS_SUB_BUTTON_DESC" = "Shorts 오버레이에서 구독 버튼을 제거합니다.";
+"REMOVE_SHORTS_JOIN_BUTTON" = "Remove join button";
+"REMOVE_SHORTS_JOIN_BUTTON_DESC" = "Removes the channel membership button from the Shorts overlay.";
 "HIDE_SHORTS_DISCLOSURE" = "'수수료 받음' 숨기기";
 "HIDE_SHORTS_DISCLOSURE_DESC" = "Shorts에서 '수수료 받음' 안내 오버레이를 숨깁니다.";
 "REMOVE_SHORTS_VIDEO_TITLE" = "동영상 제목 제거";

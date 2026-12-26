@@ -389,6 +389,13 @@ NSArray<YMOverlayButtonSpec *> *YMOrderedOverlayButtons(void) {
 
 static BOOL isRelatedVideosExpanded = NO;
 
+BOOL isLivePlayback(YTPlayerViewController *player) {
+    @try {
+        return player.activeVideo.singleVideo.isLivePlayback;
+    } @catch (...) {}
+    return NO;
+}
+
 %hook YTMainAppControlsOverlayView
 - (void)layoutSubviews {
     %orig;
@@ -417,11 +424,9 @@ static BOOL isRelatedVideosExpanded = NO;
             if (btn) [btn removeFromSuperview];
         }
     }
-
+    
     YTPlayerViewController *player = [YMOverlayHelpers playerVCFromOverlay:self];
-    YTSingleVideoController *sgvid = player.activeVideo;
-    YTSingleVideo *sgvid2 = sgvid.singleVideo;
-    BOOL isLive = [sgvid2 isLivePlayback];
+    BOOL isLive = isLivePlayback(player);
     BOOL overlayVisible = self.isOverlayVisible;
     CGRect gearFrame = [YMOverlayHelpers gearFrameInOverlay:self];
     BOOL hasGear = !CGRectIsNull(gearFrame);
@@ -592,9 +597,7 @@ static BOOL isRelatedVideosExpanded = NO;
     }
 
     YTPlayerViewController *player = (YTPlayerViewController *)(((YTMainAppVideoPlayerOverlayViewController *)self._viewControllerForAncestor).parentViewController);
-    YTSingleVideoController *sgvid = player.activeVideo;
-    YTSingleVideo *sgvid2 = sgvid.singleVideo;
-    BOOL isLive = [sgvid2 isLivePlayback];
+    BOOL isLive = isLivePlayback(player);
     BOOL peekVisible = [self isPeekableViewVisible];
 
     CGRect exitFrame = [button convertRect:button.bounds toView:self];

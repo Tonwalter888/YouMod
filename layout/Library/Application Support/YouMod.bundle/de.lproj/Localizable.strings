@@ -269,6 +269,10 @@
 "HIDE_SPONSOR_BUTTON_DESC" = "Blendet die Mitgliedschaftstaste unter dem Video und im Shorts-Overlay aus.";
 "DEARROW_THUMBNAILS" = "DeArrow-Thumbnails";
 "DEARROW_THUMBNAILS_DESC" = "Ersetzt Video-Thumbnails durch DeArrow-Thumbnails oder Bilder von zufälligen Zeitpunkten.";
+"DEARROW_TITLES" = "DeArrow titles";
+"DEARROW_TITLES_DESC" = "Replace video titles with community titles from DeArrow, where one exists.";
+"SB_ATTRIBUTION" = "Uses SponsorBlock data from sponsor.ajay.app";
+"DEARROW_ATTRIBUTION" = "Uses DeArrow data from dearrow.ajay.app";
 
 /* Player */
 
@@ -373,6 +377,18 @@
 "REMOVE_VIDEO_REMIX_BUTTON_DESC" = "Entfernt die Remix-Taste unter dem Player und im Vollbild-Overlay.";
 "REMOVE_VIDEO_LIVE_CHAT_BUTTON" = "Livechat-Taste entfernen";
 "REMOVE_VIDEO_LIVE_CHAT_BUTTON_DESC" = "Entfernt die Livechat-Taste unter dem Player und im Vollbild-Overlay.";
+"REMOVE_VIDEO_ASK_BUTTON" = "Remove ask button";
+"REMOVE_VIDEO_ASK_BUTTON_DESC" = "Removes the ask button under the video player and in fullscreen overlay.";
+"REMOVE_VIDEO_COMMENTS_BUTTON" = "Remove comments button";
+"REMOVE_VIDEO_COMMENTS_BUTTON_DESC" = "Removes the comments button under the video player and in fullscreen overlay.";
+"REMOVE_VIDEO_THANKS_BUTTON" = "Remove Thanks button";
+"REMOVE_VIDEO_THANKS_BUTTON_DESC" = "Removes the Thanks button under the video player and in fullscreen overlay.";
+"REMOVE_VIDEO_HYPE_BUTTON" = "Remove Hype button";
+"REMOVE_VIDEO_HYPE_BUTTON_DESC" = "Removes the Hype button under the video player and in fullscreen overlay.";
+"REMOVE_VIDEO_STOP_ADS_BUTTON" = "Remove stop ads button";
+"REMOVE_VIDEO_STOP_ADS_BUTTON_DESC" = "Removes the stop ads button under the video player and in fullscreen overlay.";
+"REMOVE_VIDEO_REPORT_BUTTON" = "Remove report button";
+"REMOVE_VIDEO_REPORT_BUTTON_DESC" = "Removes the report button under the video player and in fullscreen overlay.";
 "CONTROL_CENTER" = "Kontrollzentrum";
 "SKIP_BACKWARD" = "Zurückspringen";
 "SKIP_BACKWARD_DESC" = "Ersetzt die Taste für den vorherigen Titel in Kontrollzentrum, Sperrbildschirm, Bluetooth und CarPlay durch einen Rücksprung um die eingestellten Sekunden.";
@@ -410,6 +426,12 @@
 "RIGHT_SIDE_GESTURE" = "Wischgeste rechts";
 "GESTURE_HUD" = "Gestenanzeige einblenden";
 "GESTURE_HUD_DESC" = "Zeigt beim Anpassen von Helligkeit, Lautstärke oder Geschwindigkeit den Prozentwert an.";
+/* Fake brightness */
+
+"FAKE_BRIGHTNESS" = "Fake brightness";
+"FAKE_BRIGHTNESS_DESC" = "Keep dimming below minimum system brightness with a black overlay.";
+"FAKE_BRIGHTNESS_MAX" = "Max fake dim";
+"FAKE_BRIGHTNESS_MAX_DESC" = "Maximum overlay opacity, so the UI never goes fully black.";
 "GESTURE_HUD_SIZE" = "Größe der Gestenanzeige";
 "GESTURE_HUD_SIZE_DESC" = "Passt die Text- und Symbolgröße der Gestenanzeige an.";
 "SMALL" = "Klein (-1)";
@@ -455,6 +477,10 @@
 "DISABLES_PIP_MINIPLAYER_DESC" = "Deaktiviert PiP, während ein Video im Miniplayer läuft.";
 "NONBACKGROUND_PIP" = "PiP ohne Hintergrundwiedergabe";
 "NONBACKGROUND_PIP_DESC" = "Aktiviert PiP für Videos, die nicht im Hintergrund laufen können.";
+/* Picture in Picture captions */
+
+"PIP_CAPTIONS" = "Captions in PiP";
+"PIP_CAPTIONS_DESC" = "Show video captions inside the picture-in-picture window.";
 "PIP_UNAVAILABLE" = "Bild im Bild ist für dieses Video nicht verfügbar";
 "PIP_BUTTON" = "PiP";
 
@@ -490,6 +516,8 @@
 "REMOVE_SHORTS_CENTER_LENS_BUTTON_DESC" = "Entfernt die Lens-Taste aus der Mitte des Shorts-Overlays.";
 "REMOVE_SHORTS_SUB_BUTTON" = "Abonnieren-Taste entfernen";
 "REMOVE_SHORTS_SUB_BUTTON_DESC" = "Entfernt die Abonnieren-Taste aus dem Shorts-Overlay.";
+"REMOVE_SHORTS_JOIN_BUTTON" = "Remove join button";
+"REMOVE_SHORTS_JOIN_BUTTON_DESC" = "Removes the channel membership button from the Shorts overlay.";
 "HIDE_SHORTS_DISCLOSURE" = "„Erhält Provision“ ausblenden";
 "HIDE_SHORTS_DISCLOSURE_DESC" = "Blendet den Hinweis „Erhält Provision“ in Shorts aus.";
 "REMOVE_SHORTS_VIDEO_TITLE" = "Videotitel entfernen";

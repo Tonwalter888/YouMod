@@ -40,6 +40,15 @@
 - (void)setSuggestions:(id)arg1 { if (!IS_ENABLED(HideSearchHis)) %orig; }
 %end
 
+// 21.45+: the class above became a protocol; this is the class.
+%hook YTSearchViewControllerImpl
+- (void)viewDidLoad {
+    %orig;
+    if (IS_ENABLED(HideVoiceSearch)) [self setValue:@(NO) forKey:@"_isVoiceSearchAllowed"];
+}
+- (void)setSuggestions:(id)arg1 { if (!IS_ENABLED(HideSearchHis)) %orig; }
+%end
+
 // Hide search history and suggestions
 %hook YTPersonalizedSuggestionsCacheProvider
 - (id)activeCache { return IS_ENABLED(HideSearchHis) ? nil : %orig; }
@@ -58,4 +67,8 @@
     }
     %orig(sections);
 }
+%end
+
+%hook YTFloatingBarExperiment
++ (BOOL)enableFloatingBottomBar { return YES; } // testing for #245
 %end

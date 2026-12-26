@@ -328,26 +328,30 @@ static NSString *SBSliderKeyForRow(NSInteger row) {
     return [UIColor colorWithWhite:0.55 alpha:1.0];
 }
 
-#pragma mark - Sections: 0=Main, 1=Sliders, 2=Segments, 3=User ID
+#pragma mark - Sections
+
+enum { SBSectionMain, SBSectionSliders, SBSectionDeArrow, SBSectionSegments, SBSectionUserID, SBSectionCount };
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-    return self.isFiltering ? 1 : 4;  // one flat section of matches while searching
+    return self.isFiltering ? 1 : SBSectionCount;  // one flat section of matches while searching
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
     if (self.isFiltering) return self.filteredFlatRows.count;
-    if (section == 0) return [YMSBSettingsHelpers toggleRows].count;  // toggles
-    if (section == 1) return 3;  // sliders (skip alert, unskip alert, min duration)
-    if (section == 3) return 2;  // private / public user ID
+    if (section == SBSectionMain) return [YMSBSettingsHelpers toggleRows].count;
+    if (section == SBSectionSliders) return 3;  // skip alert, unskip alert, min duration
+    if (section == SBSectionDeArrow) return 2;  // thumbnails, titles
+    if (section == SBSectionUserID) return 2;  // private / public
     return sbAllCategories().count * 2;  // action + color per category
 }
 
 - (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
     if (self.isFiltering) return nil;  // headers dropped in the flat filtered list
     NSString *title = nil;
-    if (section == 0) title = LOC(@"SB_SECTION_MAIN");
-    else if (section == 2) title = LOC(@"SB_CATEGORIES_HEADER");
-    else if (section == 3) title = LOC(@"SB_USERID_HEADER");
+    if (section == SBSectionMain) title = LOC(@"SB_SECTION_MAIN");
+    else if (section == SBSectionDeArrow) title = @"DeArrow";
+    else if (section == SBSectionSegments) title = LOC(@"SB_CATEGORIES_HEADER");
+    else if (section == SBSectionUserID) title = LOC(@"SB_USERID_HEADER");
     if (!title) return nil;
 
     UIView *header = [[UIView alloc] init];
@@ -367,7 +371,7 @@ static NSString *SBSliderKeyForRow(NSInteger row) {
 
 - (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
     if (self.isFiltering) return 0;
-    if (section == 1) return 16;
+    if (section == SBSectionSliders) return 16;
     return 36;
 }
 
@@ -376,9 +380,9 @@ static NSString *SBSliderKeyForRow(NSInteger row) {
         CGFloat h = self.filteredFlatRows[indexPath.row].cellHeight;
         return h > 0 ? h : UITableViewAutomaticDimension;
     }
-    if (indexPath.section == 1) return 70;
-    if (indexPath.section == 3) return 48;
-    if (indexPath.section == 2) {
+    if (indexPath.section == SBSectionSliders) return 70;
+    if (indexPath.section == SBSectionUserID) return 48;
+    if (indexPath.section == SBSectionSegments) {
         BOOL isActionRow = (indexPath.row % 2 == 0);
         NSInteger catIndex = indexPath.row / 2;
         if (isActionRow && catIndex > 0) return 64; // extra top spacing between groups
@@ -389,9 +393,10 @@ static NSString *SBSliderKeyForRow(NSInteger row) {
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     if (self.isFiltering) return self.filteredFlatRows[indexPath.row].makeCell(tableView);
-    if (indexPath.section == 0) return [self toggleCellForRow:indexPath.row tableView:tableView];
-    if (indexPath.section == 1) return [self sliderCellForRow:indexPath.row tableView:tableView];
-    if (indexPath.section == 3) return [self userIdCellForRow:indexPath.row tableView:tableView];
+    if (indexPath.section == SBSectionMain) return [self toggleCellForRow:indexPath.row tableView:tableView];
+    if (indexPath.section == SBSectionSliders) return [self sliderCellForRow:indexPath.row tableView:tableView];
+    if (indexPath.section == SBSectionDeArrow) return [self deArrowCellForRow:indexPath.row tableView:tableView];
+    if (indexPath.section == SBSectionUserID) return [self userIdCellForRow:indexPath.row tableView:tableView];
     return [self segmentCellForRow:indexPath.row tableView:tableView];
 }
 
@@ -693,12 +698,12 @@ static NSString *SBSliderKeyForRow(NSInteger row) {
         if (row.onSelect) row.onSelect(self, ^{ [weakSelf.tableView reloadData]; });
         return;
     }
-    if (indexPath.section == 3) {
+    if (indexPath.section == SBSectionUserID) {
         [tableView deselectRowAtIndexPath:indexPath animated:YES];
         [self sbPresentUserIDDialogForRow:indexPath.row];
         return;
     }
-    if (indexPath.section != 2) return;
+    if (indexPath.section != SBSectionSegments) return;
     if (indexPath.row % 2 != 1) return; // only color rows are tappable
 
     NSInteger catIndex = indexPath.row / 2;
@@ -719,7 +724,7 @@ static NSString *SBSliderKeyForRow(NSInteger row) {
     [self presentViewController:picker animated:YES completion:nil];
 }
 
-#pragma mark - User ID Cells (Section 3)
+#pragma mark - User ID Cells
 
 - (UITableViewCell *)userIdCellForRow:(NSInteger)row tableView:(UITableView *)tableView {
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:nil];
@@ -818,14 +823,67 @@ static NSString *SBSliderKeyForRow(NSInteger row) {
     }
 }
 
-#pragma mark - Footer spacing between category groups
+#pragma mark - Footers
 
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-    return (section == 2) ? 0 : 16;
+    if (section == SBSectionSegments) return 0;
+    if (!self.isFiltering && (section == SBSectionSliders || section == SBSectionDeArrow)) return 44;
+    return 16;
 }
 
+// Both databases ask for attribution.
 - (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-    return [[UIView alloc] init];
+    UIView *footer = [[UIView alloc] init];
+    if (self.isFiltering || (section != SBSectionSliders && section != SBSectionDeArrow)) return footer;
+
+    BOOL deArrow = section == SBSectionDeArrow;
+    UIButton *link = [UIButton buttonWithType:UIButtonTypeSystem];
+    [link setTitle:LOC(deArrow ? @"DEARROW_ATTRIBUTION" : @"SB_ATTRIBUTION") forState:UIControlStateNormal];
+    link.tintColor = [self sbSecondaryTextColor];
+    link.titleLabel.font = [UIFont systemFontOfSize:13];
+    link.titleLabel.numberOfLines = 0;
+    link.tag = section;
+    [link addTarget:self action:@selector(attributionTapped:) forControlEvents:UIControlEventTouchUpInside];
+    link.translatesAutoresizingMaskIntoConstraints = NO;
+    [footer addSubview:link];
+    [NSLayoutConstraint activateConstraints:@[
+        [link.leadingAnchor constraintEqualToAnchor:footer.leadingAnchor constant:16],
+        [link.trailingAnchor constraintLessThanOrEqualToAnchor:footer.trailingAnchor constant:-16],
+        [link.centerYAnchor constraintEqualToAnchor:footer.centerYAnchor],
+    ]];
+    return footer;
+}
+
+- (void)attributionTapped:(UIButton *)sender {
+    NSString *url = sender.tag == SBSectionDeArrow ? @"https://dearrow.ajay.app" : @"https://sponsor.ajay.app";
+    [%c(YTUIUtils) openURL:[NSURL URLWithString:url]];
+}
+
+#pragma mark - DeArrow Cells
+
+- (UITableViewCell *)deArrowCellForRow:(NSInteger)row tableView:(UITableView *)tableView {
+    UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
+    cell.backgroundColor = [UIColor clearColor];
+    cell.selectionStyle = UITableViewCellSelectionStyleNone;
+    cell.textLabel.textColor = [self sbTextColor];
+    cell.textLabel.font = [UIFont systemFontOfSize:16 weight:UIFontWeightMedium];
+    cell.detailTextLabel.textColor = [self sbSecondaryTextColor];
+    cell.detailTextLabel.font = [UIFont systemFontOfSize:13];
+    cell.detailTextLabel.numberOfLines = 0;
+    cell.textLabel.text = LOC(row == 0 ? @"DEARROW_THUMBNAILS" : @"DEARROW_TITLES");
+    cell.detailTextLabel.text = LOC(row == 0 ? @"DEARROW_THUMBNAILS_DESC" : @"DEARROW_TITLES_DESC");
+
+    UISwitch *sw = [[UISwitch alloc] init];
+    sw.on = [[NSUserDefaults standardUserDefaults] boolForKey:row == 0 ? DeArrowEnabled : DeArrowTitles];
+    sw.onTintColor = [YMSBSettingsHelpers controlTintColor];
+    sw.tag = row;
+    [sw addTarget:self action:@selector(deArrowToggled:) forControlEvents:UIControlEventValueChanged];
+    cell.accessoryView = sw;
+    return cell;
+}
+
+- (void)deArrowToggled:(UISwitch *)sender {
+    [[NSUserDefaults standardUserDefaults] setBool:sender.on forKey:sender.tag == 0 ? DeArrowEnabled : DeArrowTitles];
 }
 
 @end
@@ -881,7 +939,19 @@ NSArray<YMSearchRow *> *sbFlatRowsWithRenderer(SBSettingsViewController *rendere
         [rows addObject:row];
     }
 
-    // Section 2 — per category: an action picker and a colour circle.
+    // DeArrow toggles.
+    for (NSInteger i = 0; i < 2; i++) {
+        YMSearchRow *row = [YMSearchRow new];
+        row.searchText = [NSString stringWithFormat:@"%@ %@", LOC(i == 0 ? @"DEARROW_THUMBNAILS" : @"DEARROW_TITLES"), LOC(i == 0 ? @"DEARROW_THUMBNAILS_DESC" : @"DEARROW_TITLES_DESC")];
+        row.makeCell = ^UITableViewCell *(UITableView *tv) { return [renderer_w deArrowCellForRow:i tableView:tv]; };
+        row.onSelect = ^(UIViewController *presenter, void (^reload)(void)) {
+            (void)reload;
+            YMOpenGroupFromHost(presenter, @"SponsorBlock", nil, YMSubmenuKindSponsorBlock);
+        };
+        [rows addObject:row];
+    }
+
+    // Per category: an action picker and a colour circle.
     NSBundle *bundle = [YMHelpers bundle];
     for (NSString *category in sbAllCategories()) {
         NSString *catName = [bundle localizedStringForKey:[NSString stringWithFormat:@"SB_CAT_%@", category] value:category table:nil];
