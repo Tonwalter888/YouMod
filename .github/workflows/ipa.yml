@@ -146,10 +146,10 @@ jobs:
             exit 1
           fi
 
-      - name: Install cyan
+      - name: Install Celadon
         run: |
-          pipx install https://github.com/asdfzxcvbn/pyzule-rw/archive/main.zip
-          pipx inject cyan Pillow
+          pipx install https://github.com/ZomkaDEV/celadon/archive/refs/heads/main.zip
+          pipx inject celadon Pillow
 
       - name: Checkout YouMod
         uses: actions/checkout@v7
@@ -203,7 +203,7 @@ jobs:
           if [ -f custom_icon.png ]; then
             icon_arg="-k custom_icon.png"
           fi
-          cyan -i youtube.ipa -o stage.ipa -uwef *.deb -n "${{ inputs.display_name }}" -b ${{ inputs.bundle_id }} $icon_arg
+          celadon -i youtube.ipa -o stage.ipa -uwef *.deb -n "${{ inputs.display_name }}" -b ${{ inputs.bundle_id }} $icon_arg
           
       - name: Check Mach-O header room (compact if needed)
         run: |
