@@ -514,6 +514,8 @@
 "REMOVE_SHORTS_CENTER_LENS_BUTTON_DESC" = "ลบปุ่ม Lens ออกจากตรงกลางโอเวอร์เลย์ Shorts";
 "REMOVE_SHORTS_SUB_BUTTON" = "ลบปุ่มติดตาม";
 "REMOVE_SHORTS_SUB_BUTTON_DESC" = "ลบปุ่มติดตามออกจากโอเวอร์เลย์ Shorts";
+"REMOVE_SHORTS_JOIN_BUTTON" = "Remove join button";
+"REMOVE_SHORTS_JOIN_BUTTON_DESC" = "Removes the channel membership button from the Shorts overlay.";
 "HIDE_SHORTS_DISCLOSURE" = "ซ่อน 'ได้รับค่าคอมมิชชัน'";
 "HIDE_SHORTS_DISCLOSURE_DESC" = "ซ่อนกล่องข้อความ 'ได้รับค่าคอมมิชชัน' ใน Shorts";
 "REMOVE_SHORTS_VIDEO_TITLE" = "ลบชื่อคลิป";

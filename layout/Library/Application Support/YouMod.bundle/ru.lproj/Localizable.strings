@@ -514,6 +514,8 @@
 "REMOVE_SHORTS_CENTER_LENS_BUTTON_DESC" = "Удаляет кнопку Lens в центре интерфейса Shorts.";
 "REMOVE_SHORTS_SUB_BUTTON" = "Убрать кнопку «Подписаться»";
 "REMOVE_SHORTS_SUB_BUTTON_DESC" = "Убирает кнопку «Подписаться» из оверлея Shorts.";
+"REMOVE_SHORTS_JOIN_BUTTON" = "Remove join button";
+"REMOVE_SHORTS_JOIN_BUTTON_DESC" = "Removes the channel membership button from the Shorts overlay.";
 "HIDE_SHORTS_DISCLOSURE" = "Скрыть «Получает комиссию»";
 "HIDE_SHORTS_DISCLOSURE_DESC" = "Скрывает уведомление «Получает комиссию» в Shorts.";
 "REMOVE_SHORTS_VIDEO_TITLE" = "Убрать название видео";

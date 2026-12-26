@@ -434,6 +434,7 @@
 #define RemoveShortsRemixButton @"YouModRemoveShortsRemixButton"
 #define RemoveShortsSoundMetadataButton @"YouModRemoveShortsSoundMetadataButton"
 #define RemoveShortsSubButton @"YouModRemoveShortsSubButton"
+#define RemoveShortsJoinButton @"YouModRemoveShortsJoinButton"
 #define RemoveShortsCenterLensButton @"YouModRemoveShortsCenterLensButton"
 #define RemoveShortsPausedSubButton @"YouModRemoveShortsPausedSubButton"
 #define RemoveShortsPausedLiveButton @"YouModRemoveShortsPausedLiveButton"

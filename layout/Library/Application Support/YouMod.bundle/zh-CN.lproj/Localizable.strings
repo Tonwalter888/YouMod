@@ -514,6 +514,8 @@
 "REMOVE_SHORTS_CENTER_LENS_BUTTON_DESC" = "Removes the lens button from the center of the Shorts overlay.";
 "REMOVE_SHORTS_SUB_BUTTON" = "Remove subscribe button";
 "REMOVE_SHORTS_SUB_BUTTON_DESC" = "Removes the subscribe button from the Shorts overlay.";
+"REMOVE_SHORTS_JOIN_BUTTON" = "Remove join button";
+"REMOVE_SHORTS_JOIN_BUTTON_DESC" = "Removes the channel membership button from the Shorts overlay.";
 "HIDE_SHORTS_DISCLOSURE" = "隐藏“赚取佣金”标识";
 "HIDE_SHORTS_DISCLOSURE_DESC" = "隐藏 Shorts 中的“赚取佣金”披露标识。";
 "REMOVE_SHORTS_VIDEO_TITLE" = "Remove video title";

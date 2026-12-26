@@ -201,10 +201,76 @@ static NSData *ymFilterTopBar(NSData *data, int depth) {
     return changed ? result : nil;
 }
 
+typedef struct {
+    BOOL avatar, name, subscribe, join, title;
+} YMHiddenShortsInfo;
+
+static const uint64_t kYMShortsPanelPath[] = {1, 168777401, 5, 413471385, 1, 2041, 1, 1198};
+static const uint64_t kYMShortsChannelBarType = 1213;
+static const uint64_t kYMShortsTitleType = 1080;
+
+static NSData *ymFilterShortsItem(NSData *item, YMHiddenShortsInfo hide) {
+    NSArray<NSArray *> *fields = ymFields(item);
+    NSMutableData *result = [NSMutableData data];
+    BOOL changed = NO;
+    for (NSArray *field in fields) {
+        uint64_t type = [field[0] unsignedLongLongValue];
+        if (hide.title && type == kYMShortsTitleType) return nil;
+        if (type != kYMShortsChannelBarType || field.count < 3) {
+            [result appendData:field[1]];
+            continue;
+        }
+        NSMutableData *bar = [NSMutableData data];
+        NSUInteger kept = 0;
+        BOOL removed = NO;
+        for (NSArray *part in ymFields(field[2])) {
+            uint64_t number = [part[0] unsignedLongLongValue];
+            if ((number == 1 && hide.avatar) || (number == 2 && hide.name) || (number == 3 && hide.subscribe) || (number == 4 && hide.join)) {
+                removed = YES;
+                continue;
+            }
+            if (number <= 4) kept++;
+            [bar appendData:part[1]];
+        }
+        if (!removed) return item;
+        if (!kept) return nil;
+        ymAppendMessage(result, type, bar);
+        changed = YES;
+    }
+    return changed ? result : item;
+}
+
+static NSData *ymFilterShortsInfo(NSData *data, YMHiddenShortsInfo hide, NSUInteger depth) {
+    NSArray<NSArray *> *fields = ymFields(data);
+    BOOL inPanel = depth == sizeof(kYMShortsPanelPath) / sizeof(kYMShortsPanelPath[0]);
+    NSMutableData *result = [NSMutableData data];
+    BOOL changed = NO;
+    for (NSArray *field in fields) {
+        NSData *payload = field.count > 2 ? field[2] : nil;
+        NSData *replacement = nil;
+        if (payload && inPanel && [field[0] isEqual:@1]) {
+            replacement = ymFilterShortsItem(payload, hide);
+            if (!replacement) { changed = YES; continue; }
+            if (replacement == payload) replacement = nil;
+        } else if (payload && !inPanel && [field[0] unsignedLongLongValue] == kYMShortsPanelPath[depth]) {
+            replacement = ymFilterShortsInfo(payload, hide, depth + 1);
+        }
+        if (replacement) {
+            ymAppendMessage(result, [field[0] unsignedLongLongValue], replacement);
+            changed = YES;
+        } else {
+            [result appendData:field[1]];
+        }
+    }
+    return changed ? result : nil;
+}
+
 // --- end of protobuf filtering ---
 
 static YMHiddenButtons ymHidden;
 static BOOL ymHideShortsAsk;
+static YMHiddenShortsInfo ymShortsInfo;
+static BOOL ymHideShortsInfo;
 
 static NSArray *ymSingleSegmentChildren(NSArray *children) {
     if (children.count != 3) return nil;
@@ -236,6 +302,7 @@ static NSArray *ymSingleSegmentChildren(NSArray *children) {
 - (NSData *)elementData {
     NSData *data = %orig;
     if (ymHideShortsAsk && data && ymContains(data, "top_bar.eml")) return ymFilterTopBar(data, 0) ?: data;
+    if (ymHideShortsInfo && data && ymContains(data, "reel_player_overlay.eml")) return ymFilterShortsInfo(data, ymShortsInfo, 0) ?: data;
     if (!data || !(ymContains(data, "video_action_bar.eml") || ymContains(data, "quick_actions.eml"))) return data;
     return ymFilterButtons(data, ymHidden, 0) ?: data;
 }
@@ -252,7 +319,12 @@ static NSArray *ymSingleSegmentChildren(NSArray *children) {
         IS_ENABLED(RemoveVideoStopAdsButton), IS_ENABLED(RemoveVideoReportButton),
     };
     ymHideShortsAsk = IS_ENABLED(RemoveShortsAskButton);
-    if (ymHideShortsAsk || ymHidden.like || ymHidden.dislike || ymHidden.share || ymHidden.save || ymHidden.download || ymHidden.clip || ymHidden.remix || ymHidden.liveChat
+    ymShortsInfo = (YMHiddenShortsInfo){
+        IS_ENABLED(RemoveShortsChannelProfile), IS_ENABLED(RemoveShortsChannelName),
+        IS_ENABLED(RemoveShortsSubButton), IS_ENABLED(RemoveShortsJoinButton), IS_ENABLED(RemoveShortsVideoTitle),
+    };
+    ymHideShortsInfo = ymShortsInfo.avatar || ymShortsInfo.name || ymShortsInfo.subscribe || ymShortsInfo.join || ymShortsInfo.title;
+    if (ymHideShortsInfo || ymHideShortsAsk || ymHidden.like || ymHidden.dislike || ymHidden.share || ymHidden.save || ymHidden.download || ymHidden.clip || ymHidden.remix || ymHidden.liveChat
         || ymHidden.ask || ymHidden.comments || ymHidden.thanks || ymHidden.hype || ymHidden.stopAds || ymHidden.report) {
         %init;
     }

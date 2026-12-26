@@ -516,6 +516,8 @@
 "REMOVE_SHORTS_CENTER_LENS_BUTTON_DESC" = "Entfernt die Lens-Taste aus der Mitte des Shorts-Overlays.";
 "REMOVE_SHORTS_SUB_BUTTON" = "Abonnieren-Taste entfernen";
 "REMOVE_SHORTS_SUB_BUTTON_DESC" = "Entfernt die Abonnieren-Taste aus dem Shorts-Overlay.";
+"REMOVE_SHORTS_JOIN_BUTTON" = "Remove join button";
+"REMOVE_SHORTS_JOIN_BUTTON_DESC" = "Removes the channel membership button from the Shorts overlay.";
 "HIDE_SHORTS_DISCLOSURE" = "„Erhält Provision“ ausblenden";
 "HIDE_SHORTS_DISCLOSURE_DESC" = "Blendet den Hinweis „Erhält Provision“ in Shorts aus.";
 "REMOVE_SHORTS_VIDEO_TITLE" = "Videotitel entfernen";

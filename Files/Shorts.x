@@ -201,7 +201,8 @@ void YouModFilterShortsDisplayView(_ASDisplayView *view, NSString *iden) {
         [node removeYogaChild:node.yogaChildren.lastObject];
     } else if ([iden isEqualToString:@"decorated-avatar-id"] && IS_ENABLED(RemoveShortsChannelProfile)) {
         ASDisplayNode *node = ((_ASDisplayView *)view.superview).keepalive_node;
-        [node removeYogaChild:node.yogaChildren.firstObject];
+        if (IS_ENABLED(RemoveShortsChannelName)) [node.supernode removeYogaChild:node];
+        else [node removeYogaChild:node.yogaChildren.firstObject];
     } else {
         ASDisplayNode *no = view.keepalive_node;
         NSString *desc = nil;

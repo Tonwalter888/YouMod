@@ -514,6 +514,8 @@
 "REMOVE_SHORTS_CENTER_LENS_BUTTON_DESC" = "Shorts 오버레이 중앙의 렌즈 버튼을 제거합니다.";
 "REMOVE_SHORTS_SUB_BUTTON" = "구독 버튼 제거";
 "REMOVE_SHORTS_SUB_BUTTON_DESC" = "Shorts 오버레이에서 구독 버튼을 제거합니다.";
+"REMOVE_SHORTS_JOIN_BUTTON" = "Remove join button";
+"REMOVE_SHORTS_JOIN_BUTTON_DESC" = "Removes the channel membership button from the Shorts overlay.";
 "HIDE_SHORTS_DISCLOSURE" = "'수수료 받음' 숨기기";
 "HIDE_SHORTS_DISCLOSURE_DESC" = "Shorts에서 '수수료 받음' 안내 오버레이를 숨깁니다.";
 "REMOVE_SHORTS_VIDEO_TITLE" = "동영상 제목 제거";
