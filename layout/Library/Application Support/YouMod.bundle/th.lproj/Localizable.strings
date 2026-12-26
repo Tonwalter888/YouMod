@@ -267,6 +267,10 @@
 "HIDE_SPONSOR_BUTTON_DESC" = "ซ่อนปุ่มสปอนเซอร์ใต้วิดีโอและบนโอเวอร์เลย์ Shorts";
 "DEARROW_THUMBNAILS" = "ภาพขนาดย่อ DeArrow";
 "DEARROW_THUMBNAILS_DESC" = "แทนที่ภาพขนาดย่อวิดีโอด้วยภาพขนาดย่อ DeArrow หรือภาพหน้าจอจากเวลาสุ่ม";
+"DEARROW_TITLES" = "DeArrow titles";
+"DEARROW_TITLES_DESC" = "Replace video titles with community titles from DeArrow, where one exists.";
+"SB_ATTRIBUTION" = "Uses SponsorBlock data from sponsor.ajay.app";
+"DEARROW_ATTRIBUTION" = "Uses DeArrow data from dearrow.ajay.app";
 
 /* Player */
 

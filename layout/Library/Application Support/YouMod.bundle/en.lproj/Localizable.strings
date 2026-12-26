@@ -269,6 +269,10 @@
 "HIDE_SPONSOR_BUTTON_DESC" = "Hide the sponsor button under the video and in the Shorts overlay.";
 "DEARROW_THUMBNAILS" = "DeArrow thumbnails";
 "DEARROW_THUMBNAILS_DESC" = "Replace video thumbnails with DeArrow thumbnails or random-time screenshots.";
+"DEARROW_TITLES" = "DeArrow titles";
+"DEARROW_TITLES_DESC" = "Replace video titles with community titles from DeArrow, where one exists.";
+"SB_ATTRIBUTION" = "Uses SponsorBlock data from sponsor.ajay.app";
+"DEARROW_ATTRIBUTION" = "Uses DeArrow data from dearrow.ajay.app";
 
 /* Player */
 

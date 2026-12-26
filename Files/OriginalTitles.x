@@ -1,4 +1,5 @@
 #import "Headers.h"
+#import <CommonCrypto/CommonDigest.h>
 
 @interface ASTextNode : NSObject
 @property (nonatomic, copy) NSAttributedString *attributedText;
@@ -190,6 +191,26 @@ static NSMutableDictionary<NSString *, NSArray<NSString *> *> *ymOriginals;
 static NSMutableSet<NSString *> *ymRequested;
 static NSMapTable<id, NSString *> *ymNodes;
 static NSTimeInterval ymPausedUntil;
+// videoID -> community title, or @"" when there is none.
+static NSMutableDictionary<NSString *, NSString *> *ymDeArrowTitles;
+static NSMutableSet<NSString *> *ymDeArrowRequested;
+
+static BOOL ymTitlesEnabled(void) {
+    return IS_ENABLED(NoTranslatedTitles) || IS_ENABLED(DeArrowTitles);
+}
+
+// The API orders titles by quality and only the first may be used. An "original" entry votes for keeping the video's own.
+static NSString *ymPickDeArrowTitle(NSDictionary *branding) {
+    NSArray *titles = [branding isKindOfClass:NSDictionary.class] ? branding[@"titles"] : nil;
+    NSDictionary *first = [titles isKindOfClass:NSArray.class] ? titles.firstObject : nil;
+    if (![first isKindOfClass:NSDictionary.class] || [first[@"original"] boolValue]) return @"";
+    if (![first[@"locked"] boolValue] && [first[@"votes"] integerValue] < 0) return @"";
+    NSString *title = first[@"title"];
+    if (![title isKindOfClass:NSString.class]) return @"";
+    // ">" before a word tells auto-formatters to leave it alone; it is not part of the title.
+    title = [title stringByReplacingOccurrencesOfString:@"(^|\\s)>(?=\\S)" withString:@"$1" options:NSRegularExpressionSearch range:NSMakeRange(0, title.length)];
+    return [title stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+}
 
 @implementation YMOriginalTitles
 
@@ -255,6 +276,7 @@ static NSTimeInterval ymPausedUntil;
                     fetch = YES;
                 }
             }
+            if (IS_ENABLED(DeArrowTitles)) [self fetchDeArrowTitle:videoID];
             if (known) [self resolve:videoID];
             else if (fetch) [self fetch:videoID];
         }
@@ -293,6 +315,25 @@ static NSTimeInterval ymPausedUntil;
     }] resume];
 }
 
++ (void)fetchDeArrowTitle:(NSString *)videoID {
+    @synchronized (ymTranslations) {
+        if ([ymDeArrowRequested containsObject:videoID]) return;
+        [ymDeArrowRequested addObject:videoID];
+    }
+    uint8_t digest[CC_SHA256_DIGEST_LENGTH];
+    CC_SHA256(videoID.UTF8String, (CC_LONG)strlen(videoID.UTF8String), digest);
+    NSURL *url = [NSURL URLWithString:[NSString stringWithFormat:@"https://sponsor.ajay.app/api/branding/%02x%02x", digest[0], digest[1]]];
+    [[NSURLSession.sharedSession dataTaskWithURL:url completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+        NSInteger status = ((NSHTTPURLResponse *)response).statusCode;
+        NSDictionary *json = (!error && status == 200) ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
+        NSString *title = ymPickDeArrowTitle([json isKindOfClass:NSDictionary.class] ? json[videoID] : nil);
+        @synchronized (ymTranslations) {
+            ymDeArrowTitles[videoID] = title;
+        }
+        dispatch_async(ymQueue, ^{ [self resolve:videoID]; });
+    }] resume];
+}
+
 + (void)resolve:(NSString *)videoID {
     NSArray<id> *nodes = nil;
     NSString *shown = nil;
@@ -300,13 +341,20 @@ static NSTimeInterval ymPausedUntil;
         NSArray<NSString *> *original = ymOriginals[videoID];
         NSSet<NSString *> *candidates = ymCandidates[videoID];
         if (!original || !candidates) return;
+        NSString *community = IS_ENABLED(DeArrowTitles) ? ymDeArrowTitles[videoID] : @"";
+        if (!community) return;
         NSString *title = [original[0] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
-        if ([candidates containsObject:title]) return;
-        for (NSString *candidate in candidates) {
-            if ([candidate caseInsensitiveCompare:original[1]] == NSOrderedSame || [candidate hasPrefix:@"@"]) continue;
-            if (candidate.length > shown.length) shown = candidate;
+        if ([candidates containsObject:title]) {
+            shown = title;
+        } else {
+            for (NSString *candidate in candidates) {
+                if ([candidate caseInsensitiveCompare:original[1]] == NSOrderedSame || [candidate hasPrefix:@"@"]) continue;
+                if (candidate.length > shown.length) shown = candidate;
+            }
         }
-        if (!shown || [ymAmbiguous containsObject:shown]) return;
+        if (community.length) title = community;
+        else if (!IS_ENABLED(NoTranslatedTitles)) return;
+        if (!shown || [shown isEqualToString:title] || [ymAmbiguous containsObject:shown]) return;
         NSString *existing = ymTranslations[shown];
         if (existing) {
             if (![existing isEqualToString:title]) {
@@ -360,7 +408,7 @@ static NSTimeInterval ymPausedUntil;
 
 %hook GPBMessage
 - (id)initWithData:(NSData *)data extensionRegistry:(id)registry error:(NSError **)error {
-    if (IS_ENABLED(NoTranslatedTitles) && data.length > 2048 && [NSStringFromClass(object_getClass(self)) hasSuffix:@"Response"]) {
+    if (ymTitlesEnabled() && data.length > 2048 && [NSStringFromClass(object_getClass(self)) hasSuffix:@"Response"]) {
         [YMOriginalTitles scanResponse:[data copy]];
     }
     return %orig;
@@ -369,7 +417,7 @@ static NSTimeInterval ymPausedUntil;
 
 %hook ASTextNode
 - (void)setAttributedText:(NSAttributedString *)text {
-    %orig(text && IS_ENABLED(NoTranslatedTitles) ? [YMOriginalTitles replacementFor:text node:self] : text);
+    %orig(text && ymTitlesEnabled() ? [YMOriginalTitles replacementFor:text node:self] : text);
 }
 %end
 
@@ -383,5 +431,7 @@ static NSTimeInterval ymPausedUntil;
     ymOriginals = [NSMutableDictionary dictionary];
     ymRequested = [NSMutableSet set];
     ymNodes = [NSMapTable weakToStrongObjectsMapTable];
+    ymDeArrowTitles = [NSMutableDictionary dictionary];
+    ymDeArrowRequested = [NSMutableSet set];
     %init(OriginalTitles);
 }

@@ -267,6 +267,10 @@
 "HIDE_SPONSOR_BUTTON_DESC" = "동영상 아래와 Shorts 오버레이의 멤버십 가입 버튼을 숨깁니다.";
 "DEARROW_THUMBNAILS" = "DeArrow 썸네일";
 "DEARROW_THUMBNAILS_DESC" = "동영상 썸네일을 DeArrow 썸네일이나 임의 시점의 화면으로 바꿉니다.";
+"DEARROW_TITLES" = "DeArrow titles";
+"DEARROW_TITLES_DESC" = "Replace video titles with community titles from DeArrow, where one exists.";
+"SB_ATTRIBUTION" = "Uses SponsorBlock data from sponsor.ajay.app";
+"DEARROW_ATTRIBUTION" = "Uses DeArrow data from dearrow.ajay.app";
 
 /* Player */
 

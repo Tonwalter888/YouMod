@@ -309,6 +309,7 @@
 #define HideSurveys @"YouModHideSurveys"
 #define HideRelatedVideos @"YouModHideRelatedVideos"
 #define DeArrowEnabled @"YouModDeArrowEnabled"
+#define DeArrowTitles @"YouModDeArrowTitles"
 #define AiSListBlockHome @"YouModAiSListBlockHome"
 #define AiSListBlockSearch @"YouModAiSListBlockSearch"
 #define AiSListWarnHome @"YouModAiSListWarnHome"
