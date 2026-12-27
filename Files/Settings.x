@@ -416,6 +416,7 @@ static NSArray<YMSettingsItem *> *YMPreferencesItems(void) {
             YMToggle(YMLOC(@"HIDE_SHORTS_RECBAR"), YMLOC(@"HIDE_SHORTS_RECBAR_DESC"), HideShortsRecbar),
             YMToggle(YMLOC(@"REMOVE_SHORTS_CENTER_LENS_BUTTON"), YMLOC(@"REMOVE_SHORTS_CENTER_LENS_BUTTON_DESC"), RemoveShortsCenterLensButton),
             YMToggle(YMLOC(@"REMOVE_SHORTS_SUB_BUTTON"), YMLOC(@"REMOVE_SHORTS_SUB_BUTTON_DESC"), RemoveShortsSubButton),
+            YMToggle(YMLOC(@"REMOVE_SHORTS_JOIN_BUTTON"), YMLOC(@"REMOVE_SHORTS_JOIN_BUTTON_DESC"), RemoveShortsJoinButton),
             YMToggle(YMLOC(@"HIDE_SHORTS_DISCLOSURE"), YMLOC(@"HIDE_SHORTS_DISCLOSURE_DESC"), RemoveShortsDisclosure),
             YMToggle(YMLOC(@"REMOVE_SHORTS_VIDEO_TITLE"), YMLOC(@"REMOVE_SHORTS_VIDEO_TITLE_DESC"), RemoveShortsVideoTitle),
             YMToggle(YMLOC(@"REMOVE_SHORTS_CHANNEL_NAME"), YMLOC(@"REMOVE_SHORTS_CHANNEL_NAME_DESC"), RemoveShortsChannelName),
