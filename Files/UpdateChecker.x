@@ -22,9 +22,9 @@ static NSString *YouModLatestSubject(NSDictionary *release) {
     return m ? [release[@"body"] substringWithRange:[m rangeAtIndex:3]] : nil;
 }
 
-// Local/dev builds have a non-numeric YouModVersion; treat them as "unknown".
+// Local/dev builds have a non-numeric YouModBuildID; treat them as "unknown".
 static NSString *YouModInstalledBuild(void) {
-    return YouModVersion.integerValue > 0 ? YouModVersion : nil;
+    return YouModBuildID.integerValue > 0 ? YouModBuildID : nil;
 }
 
 static NSString *YouModReleaseNotesExcerpt(id value) {

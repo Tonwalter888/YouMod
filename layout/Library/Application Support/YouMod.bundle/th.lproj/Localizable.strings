@@ -135,6 +135,8 @@
 "QUEUE_ADD" = "เพิ่ม";
 "QUEUE_INVALID_URL" = "ไม่ใช่ลิงก์ YouTube หรือ ID วิดีโอ";
 "QUEUE_EMPTY" = "คิวว่างเปล่า";
+"QUEUE_SEARCH" = "ค้นหาวิดีโอ";
+"QUEUE_NO_RESULTS" = "ไม่พบวิดีโอที่ตรงกัน";
 "QUEUE_TAP_RETRY" = "แตะเพื่อลองใหม่";
 "PLAY_QUEUE_PLAYING_NEXT" = "กำลังเล่นถัดไป";
 "PLAY_QUEUE_ADDED" = "เพิ่มลงคิวแล้ว";

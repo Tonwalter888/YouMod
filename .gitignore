@@ -3,3 +3,6 @@ modules/
 packages/
 .cache/
 .theos/
+
+# Windows/WSL copy artifacts
+*:Zone.Identifier

@@ -495,7 +495,9 @@
 #define RemoveClearScreenOption @"YouModRemoveClearScreenOption"
 #define RemoveAddToLastQueueOption @"YouModRemoveAddToLastQueueOption"
 #define PlayQueueWithoutPremium @"YouModPlayQueueWithoutPremium"
-#define YouModVersion @"DEV"
+#define YouModVersion @"2.1"
+// CI stamps the build id here (e.g. 2026.12.26-2); "DEV" locally falls back to the tweak build date.
+#define YouModBuildID @"DEV"
 #define YouModCommit @"dev"
 // SponsorBlock
 #define SBEnabled @"YouModSBEnabled"
@@ -940,6 +942,9 @@ extern NSUInteger YMDownloadQueueCount(void);
 extern void YMDownloadQueuePresent(UIViewController *presenter);
 extern NSUInteger YMPlayQueueCount(void);
 extern void YMPlayQueuePresent(UIViewController *presenter);
+
+// YES while the library's AVPlayerViewController (the non-YouTube player) owns PiP.
+extern BOOL YMLibraryPlayerPiPIsActive(void);
 
 extern NSString *YouModTitleForPlayer(YTPlayerViewController *player);
 extern NSString *YouModAuthorForPlayer(YTPlayerViewController *player);

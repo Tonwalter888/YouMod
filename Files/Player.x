@@ -1,4 +1,5 @@
 #import "Headers.h"
+#import <objc/runtime.h>
 
 typedef MPRemoteCommandHandlerStatus (^YouModRemoteCommandHandler)(MPRemoteCommandEvent *event);
 
@@ -1136,12 +1137,98 @@ static MLQuickMenuVideoQualitySettingFormatConstraint *getConstraint(NSString *q
     return [[%c(MLQuickMenuVideoQualitySettingFormatConstraint) alloc] initWithVideoQualitySetting:3 formatSelectionReason:2 qualityLabel:qualityLabel];
 }
 
+// A mid-playback video-only format change leaves Shorts audio running and the picture stalled.
+// YouTube restarts the short after a manual quality change. Do that once per video.
+static char kShortsPlayerKey;
+static char kShortsVideoKey;
+static NSString *replayedVideoID;
+
+static void linkShortItem(MLHAMPlayerItem *item, YTSingleVideoController *video) {
+    if (item && video)
+        objc_setAssociatedObject(item, &kShortsVideoKey, video, OBJC_ASSOCIATION_ASSIGN);
+}
+
+static void applyShortQuality(YTSingleVideoController *video, NSArray<MLFormat *> *formats) {
+    if (formats.count == 0) return;
+    YTPlayerViewController *player = objc_getAssociatedObject(video, &kShortsPlayerKey);
+    if (!player || player.isPlayingAd) return;
+    NSString *qualityLabel = getClosestQualityLabel(formats); // nil when no quality is configured
+    NSString *videoID = [[video singleVideo] videoId];
+    if (!qualityLabel || !videoID.length) return;
+    linkShortItem(video.playerItem, video);
+    if ([replayedVideoID isEqualToString:videoID]) return;
+    if ([[[video selectedVideoFormat] qualityLabel] isEqualToString:qualityLabel]) return;
+
+    MLQuickMenuVideoQualitySettingFormatConstraint *constraint = getConstraint(qualityLabel);
+    MLHAMPlayerItem *item = video.playerItem;
+    if (item.itemState == 0) {
+        [video setVideoFormatConstraint:constraint];
+        replayedVideoID = [videoID copy];
+        __weak YTSingleVideoController *weakVideo = video;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.1 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            YTSingleVideoController *strongVideo = weakVideo;
+            if (!strongVideo) return;
+            if (![[[strongVideo singleVideo] videoId] isEqualToString:videoID]) return;
+            MLHAMPlayerItem *nowItem = strongVideo.playerItem;
+            if (!nowItem || nowItem.itemState == 0) {
+                if ([replayedVideoID isEqualToString:videoID]) replayedVideoID = nil;
+                return;
+            }
+            if ([[[strongVideo selectedVideoFormat] qualityLabel] isEqualToString:qualityLabel]) return;
+            [strongVideo setVideoFormatConstraint:constraint];
+            YTPlayerViewController *nowPlayer = objc_getAssociatedObject(strongVideo, &kShortsPlayerKey);
+            [nowPlayer replayWithSeekSource:0];
+        });
+        return;
+    }
+    replayedVideoID = [videoID copy];
+    [video setVideoFormatConstraint:constraint];
+    [player replayWithSeekSource:0];
+}
+
 %hook MLHAMPlayerItem
 - (void)onSelectableVideoFormats:(NSArray <MLFormat *> *)formats {
     %orig;
+    YTSingleVideoController *shortVideo = objc_getAssociatedObject(self, &kShortsVideoKey);
+    if (shortVideo) {
+        applyShortQuality(shortVideo, formats);
+        return;
+    }
     NSString *qualityLabel = getClosestQualityLabel(formats);
     if (qualityLabel) self.videoFormatConstraint = getConstraint(qualityLabel);
 }
+%end
+
+%group ShortsFix
+
+%hook YTReelPlayerViewController
+
+- (void)playbackControllerDidActivateVideo:(YTSingleVideoController *)video withPlayerResponse:(id)response {
+    %orig;
+    if (!video || !self.player) return;
+    objc_setAssociatedObject(video, &kShortsPlayerKey, self.player, OBJC_ASSOCIATION_ASSIGN);
+    linkShortItem(video.playerItem, video);
+    applyShortQuality(video, [video selectableVideoFormats]);
+}
+
+%end
+
+%hook YTSingleVideoController
+
+- (void)setPlayerItem:(MLHAMPlayerItem *)item {
+    %orig;
+    if (objc_getAssociatedObject(self, &kShortsPlayerKey))
+        linkShortItem(item, self);
+}
+
+- (void)playerItem:(id)item hasSelectableVideoFormats:(NSArray<MLFormat *> *)formats {
+    %orig;
+    if (objc_getAssociatedObject(self, &kShortsPlayerKey))
+        applyShortQuality(self, formats);
+}
+
+%end
+
 %end
 
 %hook MLAVPlayer
@@ -1175,14 +1262,15 @@ static MLQuickMenuVideoQualitySettingFormatConstraint *getConstraint(NSString *q
 - (void)YouModAutoCaptions {
     // Auto-apply once per video (keyed by the player item): repeated track
     // updates — or a manual "captions off" — must not be overridden.
-    if (self.playerItem && self.ymAutoCaptionAppliedItem == self.playerItem) return;
+    MLHAMPlayerItem *item = self.playerItem;
+    if (item && self.ymAutoCaptionAppliedItem == item) return;
     NSArray *allTracks = self.availableCaptionTracks;
     if (!allTracks || allTracks.count == 0) return;
-    self.ymAutoCaptionAppliedItem = self.playerItem;
+    self.ymAutoCaptionAppliedItem = item;
     MLInnerTubeCaptionTrack *currentTrack = self.activeCaptionTrack;
 
     if (INTFORVAL(CaptionTrack) == 1) {
-        if (currentTrack != nil) [self setActiveCaptionTrack:nil source:0];
+        [item.captionController loadCaptionsWithTrack:nil selectionReason:0];
         return;
     }
     BOOL skipAutoGenerated = IS_ENABLED(DisablesCaptionTrack);
@@ -1202,10 +1290,25 @@ static MLQuickMenuVideoQualitySettingFormatConstraint *getConstraint(NSString *q
     }
 
     if (!matchedTrack && skipAutoGenerated) {
-        [self setActiveCaptionTrack:nil source:0];
+        [item.captionController loadCaptionsWithTrack:nil selectionReason:0];
         return;
     }
-    if (matchedTrack && matchedTrack != currentTrack) [self setActiveCaptionTrack:matchedTrack source:0];
+    if (matchedTrack && matchedTrack != currentTrack) [item setActiveCaptionTrack:matchedTrack selectionReason:2];
+}
+%end
+
+%hook MLInnerTubeCaptionController
+- (void)enableCaptionsIfAvailableWithReason:(long long)reason {
+    if (INTFORVAL(CaptionTrack) == 1) return;
+    %orig;
+}
+- (void)loadUserCaptionsWithSelectionReason:(long long)reason {
+    if (INTFORVAL(CaptionTrack) == 1) return;
+    %orig;
+}
+- (void)loadCaptionsWithDefaultOrFirstUserVisibleTrackWithSelectionReason:(long long)reason {
+    if (INTFORVAL(CaptionTrack) == 1) return;
+    %orig;
 }
 %end
 
@@ -2088,6 +2191,9 @@ void YouModRemoveFullscreenActionsButtons(YTELMViewController *controller) {
         FakeBrightnessAlpha: @0.0
     }];
     %init;
+    // Shorts quality fix (YCQ); the reel player is absent on some YouTube builds.
+    if (objc_getClass("YTReelPlayerViewController"))
+        %init(ShortsFix);
     // Restore the fake-brightness dim once scenes are up (the window needs one).
     // Only when player gestures are enabled, otherwise the overlay stays on screen forever.
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{

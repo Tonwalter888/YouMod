@@ -135,6 +135,8 @@
 "QUEUE_ADD" = "Добавить";
 "QUEUE_INVALID_URL" = "Это не ссылка YouTube и не ID видео";
 "QUEUE_EMPTY" = "Очередь пуста";
+"QUEUE_SEARCH" = "Поиск видео";
+"QUEUE_NO_RESULTS" = "Нет подходящих видео";
 "QUEUE_TAP_RETRY" = "нажмите, чтобы повторить";
 "PLAY_QUEUE_PLAYING_NEXT" = "Будет следующим";
 "PLAY_QUEUE_ADDED" = "Добавлено в очередь";

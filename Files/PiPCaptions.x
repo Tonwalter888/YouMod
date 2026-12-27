@@ -12,6 +12,10 @@ static BOOL RenderScheduled;
 static BOOL PiPSessionActive;
 static BOOL PiPSettling; // a start/stop transition is still in flight
 static NSTimeInterval PiPTransitionAt = 0; // when the latest transition started
+static BOOL CaptionUserHidden; // the controller's _captionsHidden flag
+static BOOL CaptionTrackActive; // active caption track != nil (the CC toggle)
+static BOOL CaptionStateKnown; // saw at least one track state (else show as before)
+static __weak id ActiveCaptionController; // MLInnerTubeCaptionController
 
 // Touching AVKit while a start/stop transition is in flight deadlocks it.
 // Stamp every transition; caption work waits ~1.5s until it settles.
@@ -76,9 +80,8 @@ static YMPiPCaptionOverlay *CaptionOverlay;
 static BOOL YMPiPViewIsPiPVideo(UIView *view) {
     if (!view) return NO;
     NSString *name = NSStringFromClass(view.class);
-    // Only AVKit's PiP window views. A substring match on "SampleBufferDisplay"
-    // also hit the in-app player's HAM views and painted captions over the
-    // watch page, so match the AVKit prefix/suffix exactly.
+    // Only AVKit's PiP window views — a substring match on
+    // "SampleBufferDisplay" also hit the in-app player's HAM views.
     if ([name hasPrefix:@"AVPictureInPicture"] && [name hasSuffix:@"LayerView"]) return YES;
     // sbdlHostView exists only on AVKit's sample-buffer PiP view.
     if ([view respondsToSelector:@selector(sbdlHostView)]) return YES;
@@ -183,24 +186,27 @@ static CGRect YMPiPVideoRect(UIView *pipView) {
 }
 
 static void YMPiPApplyCaptionLift(void);
+static void YMPiPScheduleRender(void);
+static void YMPiPDetachCaptions(void);
+
+// The library's AVPlayerViewController PiP (non-YouTube player) renders its own
+// embedded subtitles; YouTube's caption overlay must stay out of that session.
+static BOOL YMPiPNonYTPiP(void) { return YMLibraryPlayerPiPIsActive(); }
 
 // it's so slop that i dont want to touch anything
 
 // YouTube sizes caption text for the current player layout, so it lands too
-// big or too small in PiP. Measure one text line (from the line labels; pixel
-// fallback) and scale it to one fixed point size — every layout, cue shape and
-// window size gets the same text. Render once at final size so the text is
-// drawn as vectors at display resolution and stays crisp (the old
-// snapshot-then-scale pipeline blurred it).
+// big or too small in PiP. Measure one text line (line labels; pixel fallback)
+// and scale it to one fixed point size. Render once at final size — vectors at
+// display resolution stay crisp (snapshot-then-scale blurred it).
 static const CGFloat kYMPiPCaptionLineHeight = 22;    // points; one caption line (text ≈ 15pt)
 static const CGFloat kYMPiPCaptionMinLineHeight = 18; // guardrails around it
 static const CGFloat kYMPiPCaptionMaxLineHeight = 26;
 
-// Collects the caption line labels (YTCaptionLineLabel — one UILabel per line;
-// verified in the 21.51.1 dump) into the union text rect and the height of one
-// line. Labels beat pixel measuring: top-layout windows carry a big background
-// box whose ink counted as "one line" and shrank the text. Plain C recursion
-// (a self-referencing block needs __block and is easy to get wrong).
+// Collects the line labels (YTCaptionLineLabel, one UILabel per line; verified
+// in the 21.51.1 dump) into the union text rect + one-line height. Labels beat
+// pixels: a top-layout window's big background box counted as "one line" and
+// shrank the text. Plain C recursion (self-referencing blocks need __block).
 static void YMPiPCollectTextLines(UIView *view, UIView *captionView, Class lineClass, CGRect *textRect, CGFloat *lineHeight) {
     for (UIView *sub in view.subviews)
         YMPiPCollectTextLines(sub, captionView, lineClass, textRect, lineHeight);
@@ -222,9 +228,8 @@ static void YMPiPCollectTextLines(UIView *view, UIView *captionView, Class lineC
     CGRect frame = [label convertRect:textBounds toView:captionView];
     if (CGRectIsEmpty(frame)) return;
     *textRect = CGRectIsNull(*textRect) ? frame : CGRectUnion(*textRect, frame);
-    // Size unit = one text line. A label can hold several lines (hard line
-    // break), so divide its height by the line count estimated from the
-    // font's line height (label padding is absorbed by the rounding).
+    // Size unit = one text line. A label can hold several lines (hard break),
+    // so divide its height by the line count from the font's line height.
     CGFloat labelH = label.bounds.size.height;
     CGFloat oneLine = labelH;
     UIFont *font = nil;
@@ -324,9 +329,8 @@ static CGRect YMPiPCaptionInkRect(UIView *captionView, CGSize size, CGFloat *out
                       (CGFloat)(maxX - minX + 1) * s, (CGFloat)(maxY - minY + 1) * s);
 }
 
-// Cue swaps briefly empty the caption surface (old cue cleared before the new
-// one arrives). Painting that state flashes blank frames — flicker. Keep the
-// previous image; clear only if the surface stays empty.
+// Cue swaps briefly empty the surface — painting that flashes blank frames.
+// Keep the previous image; clear only if it stays empty.
 static NSUInteger YMPiPCaptionEpoch = 0;      // bumped on every committed render
 static BOOL YMPiPCaptionClearPending = NO;
 
@@ -335,8 +339,6 @@ static void YMPiPDebouncedClear(void) {
     if (YMPiPCaptionClearPending) return;
     YMPiPCaptionClearPending = YES;
     NSUInteger epoch = YMPiPCaptionEpoch;
-    // 0.5s covers short cue gaps and update-tick jitter without letting real
-    // gaps linger noticeably.
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)),
                    dispatch_get_main_queue(), ^{
         YMPiPCaptionClearPending = NO;
@@ -346,8 +348,35 @@ static void YMPiPDebouncedClear(void) {
     });
 }
 
+// Explicit off (CC toggle, teardown): clear at once. The debounce above is
+// only for transient cue-swap gaps.
+static void YMPiPDismissCaptions(void) {
+    YMPiPCaptionEpoch++; // cancel any pending debounced clear
+    YMPiPCaptionClearPending = NO;
+    if (!CaptionOverlay) return;
+    CaptionOverlay.imageView.image = nil;
+    YMPiPApplyCaptionLift();
+}
+
+// Live re-read of the CC toggle (activeCaptionTrack is nil when off): toggling
+// off quiets all caption callbacks, so the state must be read, not awaited.
+static void YMPiPRefreshCaptionState(void) {
+    id controller = ActiveCaptionController;
+    if (!controller) return;
+    @try {
+        CaptionTrackActive = [controller valueForKey:@"activeCaptionTrack"] != nil;
+        CaptionStateKnown = YES;
+    } @catch (id ex) {}
+}
+
 static void YMPiPRenderCaptions(void) {
     if (!CaptionOverlay) return;
+    // Follow the CC toggle (caption track nil = off). The view's hidden state
+    // is NOT this — the mini player hides it too, where we keep rendering.
+    if (CaptionStateKnown && (!CaptionTrackActive || CaptionUserHidden)) {
+        YMPiPDismissCaptions();
+        return;
+    }
     UIView *captionView = ActiveCaptionView;
     if (!captionView) {
         // Same debounced clear when the view is transiently gone.
@@ -355,10 +384,9 @@ static void YMPiPRenderCaptions(void) {
         return;
     }
 
-    // Minimized to the mini player, YouTube hides this in-app caption surface
-    // (setCaptionsVisible: ends in setHidden:) and draws its own instead. We
-    // still snapshot this view: reveal it just for the render (its text stays
-    // current via the controller's separate _captionsHidden flag), then restore.
+    // Minimized to the mini player, YouTube hides this surface and draws its
+    // own. We still snapshot it: reveal just for the render, then restore
+    // (text stays current via the controller's separate _captionsHidden flag).
     BOOL wasHidden = captionView.hidden;
     CGFloat wasAlpha = captionView.alpha;
     CGRect wasBounds = captionView.bounds;
@@ -377,18 +405,16 @@ static void YMPiPRenderCaptions(void) {
             relaidOut = YES;
         }
     }
-    // Lay the surface out before measuring: at a cue swap the new labels can be
-    // pending layout (which runs at CA commit, after our async render), and a
-    // stale crop rendered for one frame blinks until the next render corrects.
+    // Lay out before measuring: at a cue swap new labels can be pending layout
+    // (CA commit runs after our async render) and a stale crop blinks a frame.
     [captionView setNeedsLayout];
     [captionView layoutIfNeeded];
 
     UIImage *image = nil;
     BOOL hasContent = NO;
     if (size.width > 0 && size.height > 0) {
-        // Measure one text line and the band, scale the line to the fixed
-        // target (the line is the unit — bands grow with cue lines and
-        // reserved rows and shrank multi-line / top-layout cues).
+        // Measure one text line and the band; scale the line to the fixed
+        // target (lines are the unit — bands grow with cue lines/rows).
         CGFloat lineHeight = 0;
         CGRect band = YMPiPCaptionTextRect(captionView, &lineHeight);
         if (!CGRectIsNull(band)) {
@@ -457,27 +483,63 @@ static void YMPiPRenderCaptions(void) {
     }
 }
 
+// Controls-strip classes, watched once each: AVKit fades its controls and
+// nothing notifies us, so setAlpha:/setHidden: are swizzled per class (found
+// by the scan — no name guessing, no global UIView hook) to re-lift captions
+// the moment the seekbar shows or hides.
+static Class YMPiPWatchedClasses[8];
+
+static void YMPiPWatchControlsClass(Class cls) {
+    if (!cls) return;
+    NSUInteger slot = 8;
+    for (NSUInteger i = 0; i < 8; i++) {
+        if (YMPiPWatchedClasses[i] == cls) return;
+        if (slot == 8 && !YMPiPWatchedClasses[i]) slot = i;
+    }
+    if (slot == 8) return;
+    YMPiPWatchedClasses[slot] = cls;
+
+    SEL alphaSel = @selector(setAlpha:);
+    Method alphaMethod = class_getInstanceMethod(cls, alphaSel);
+    if (alphaMethod) {
+        IMP orig = method_getImplementation(alphaMethod);
+        class_replaceMethod(cls, alphaSel, imp_implementationWithBlock(^(id view, CGFloat alpha) {
+            ((void (*)(id, SEL, CGFloat))orig)(view, alphaSel, alpha);
+            if (PiPSessionActive) YMPiPApplyCaptionLift();
+        }), method_getTypeEncoding(alphaMethod));
+    }
+    SEL hiddenSel = @selector(setHidden:);
+    Method hiddenMethod = class_getInstanceMethod(cls, hiddenSel);
+    if (hiddenMethod) {
+        IMP orig = method_getImplementation(hiddenMethod);
+        class_replaceMethod(cls, hiddenSel, imp_implementationWithBlock(^(id view, BOOL hidden) {
+            ((void (*)(id, SEL, BOOL))orig)(view, hiddenSel, hidden);
+            if (PiPSessionActive) YMPiPApplyCaptionLift();
+        }), method_getTypeEncoding(hiddenMethod));
+    }
+}
+
 // Walks the PiP window for the controls strip: wide, thin-to-medium views
-// anchored near the overlay's bottom edge (the progress track and its row —
-// they live in AVKit, not in the dump, so match structurally). best = how far
-// the topmost match rises above the overlay bottom = the seekbar clearance.
-// Plain C recursion (a self-referencing block needs __block).
+// near the overlay's bottom edge (AVKit's ~3pt track and ~44pt row — not in
+// the dump, so match structurally). best = topmost visible match's rise.
+// Plain C recursion (self-referencing blocks need __block).
 static void YMPiPScanControlsStrip(UIView *view, UIView *root, UIView *overlay, CGFloat bottom, CGFloat refWidth, CGFloat *best) {
     // Skip the caption overlay's own subtree — its imageView would match and
     // lift captions forever.
     if (!view || view == overlay) return;
-    // Hidden controls don't count: with no visible seekbar the captions drop
-    // near the bottom instead of floating over an invisible strip.
-    if (view.hidden || view.alpha <= 0.05) return;
     CGRect frame = [view convertRect:view.bounds toView:root];
     CGFloat height = frame.size.height;
     CGFloat width = frame.size.width;
-    // Covers both the ~3pt progress track and its ~44pt row.
     if (height >= 1 && height <= 48 && width >= refWidth * 0.35) {
         CGFloat bottomGap = bottom - CGRectGetMaxY(frame);
         if (bottomGap >= -8 && bottomGap <= 60) {
-            CGFloat inset = bottom - CGRectGetMinY(frame);
-            if (inset > *best) *best = inset;
+            // Hidden controls don't lift (captions drop near the bottom), but
+            // their class is still watched so fading back in re-lifts at once.
+            if (!view.hidden && view.alpha > 0.05) {
+                CGFloat inset = bottom - CGRectGetMinY(frame);
+                if (inset > *best) *best = inset;
+            }
+            YMPiPWatchControlsClass([view class]);
         }
     }
     for (UIView *sub in view.subviews)
@@ -499,10 +561,9 @@ static CGFloat YMPiPScrubberInset(UIView *overlay) {
     return best;
 }
 
-// Places the caption at its cue's layout (9 positions) inside the video rect,
-// from where the cue sat in the source canvas. Bottom rows — and anything
-// overlapping the strip — lift above the seekbar. Shown at exact point size
-// (scaling blurred it), clamped inside the rect. Same for watch and Shorts.
+// Places the caption at its cue's layout (9 positions) from where it sat in
+// the source canvas. Bottom rows — and anything overlapping the strip — lift
+// above the seekbar. Exact point size, clamped inside the video rect.
 static void YMPiPApplyCaptionLift(void) {
     if (!CaptionOverlay) return;
     UIImage *image = CaptionOverlay.imageView.image;
@@ -560,6 +621,7 @@ static void YMPiPApplyCaptionLift(void) {
 
 static void YMPiPInstallOverlay(UIView *videoView) {
     if (!videoView) return;
+    if (YMPiPNonYTPiP()) { YMPiPDetachCaptions(); return; }   // another player owns this PiP
     PiPVideoView = videoView;
     if (!CaptionOverlay)
         CaptionOverlay = [[YMPiPCaptionOverlay alloc] initWithFrame:CGRectZero];
@@ -617,10 +679,11 @@ static void YMPiPPerformRender(AVPictureInPictureController *pip) {
     RenderScheduled = NO;
     // A transition is not a real session yet; wait until PiP is truly active.
     if (!pip.isPictureInPictureActive) return;
-    if (!IS_ENABLED(PiPCaptions)) {
+    if (!IS_ENABLED(PiPCaptions) || YMPiPNonYTPiP()) {
         YMPiPDetachCaptions();
         return;
     }
+    YMPiPRefreshCaptionState();
     YMPiPAttachCaptions(pip);
     if (PiPCaptionMode == 1)
         YMPiPRenderCaptions();
@@ -638,6 +701,11 @@ static void YMPiPScheduleRender(void) {
 static void YMPiPCaptionControllerDidUpdate(id controller) {
     if ([controller respondsToSelector:@selector(captionView)])
         ActiveCaptionView = [controller captionView];
+    // Refresh the app's CC toggle state (KVC falls back to the _captionsHidden
+    // ivar; the setter is not the only writer).
+    @try {
+        CaptionUserHidden = [[controller valueForKey:@"captionsHidden"] boolValue];
+    } @catch (id ex) {}
     if (!PiPSessionActive) return;
     YMPiPScheduleRender();
 }
@@ -679,9 +747,51 @@ static void YMPiPPiPDidStop(void) {
 
 %hook YTFormat3CaptionViewController
 
+// Overrides the base; hook directly in case super is not called.
+- (void)setCaptionsHidden:(BOOL)hidden {
+    %orig;
+    YMPiPCaptionControllerDidUpdate(self);
+}
+
 - (void)updateWithMediaTime:(double)time {
     %orig;
     YMPiPCaptionControllerDidUpdate(self);
+}
+
+%end
+
+// The CC toggle is a caption-track selection (nil = off) on MLCaptionController,
+// not setCaptionsHidden:. Follow it instantly in both directions.
+%hook MLInnerTubeCaptionController
+
+- (void)setActiveCaptionTrack:(id)track selectionReason:(long long)reason {
+    %orig;
+    ActiveCaptionController = self;
+    CaptionTrackActive = (track != nil);
+    CaptionStateKnown = YES;
+    if (!PiPSessionActive) return;
+    if (track) YMPiPScheduleRender(); else YMPiPDismissCaptions();
+}
+
+- (void)setSelectedCaptionTrack:(id)track selectionReason:(long long)reason {
+    %orig;
+    ActiveCaptionController = self;
+    CaptionTrackActive = (track != nil);
+    CaptionStateKnown = YES;
+    if (!PiPSessionActive) return;
+    if (track) YMPiPScheduleRender(); else YMPiPDismissCaptions();
+}
+
+%end
+
+%hook YTPlayerViewController
+
+- (void)setActiveCaptionTrack:(id)track source:(long long)source {
+    %orig;
+    CaptionTrackActive = (track != nil);
+    CaptionStateKnown = YES;
+    if (!PiPSessionActive) return;
+    if (track) YMPiPScheduleRender(); else YMPiPDismissCaptions();
 }
 
 %end

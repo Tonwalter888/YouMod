@@ -195,6 +195,7 @@ jobs:
           [ "${{ inputs.iosgridview }}" = true ] && rel TributeOne/IOSGridView '*-rootless.deb' iosgridview.deb
           gh release download nightly --repo "Tonwalter888/YouMod" --pattern '*_iphoneos-arm64.deb' --output youmod.deb
           echo "YOUMOD_VERSION=$(dpkg-deb -f youmod.deb Version)" >> $GITHUB_ENV
+          echo "YOUMOD_PRODUCT_VERSION=$(dpkg-deb -f youmod.deb X-YouMod-Product-Version 2>/dev/null || echo unknown)" >> $GITHUB_ENV
           ls -l ${{ github.workspace }}/*.deb
 
       - name: Inject Tweaks Into IPA
@@ -225,7 +226,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: youmod-ipa${{ github.run_number }}
-          name: YouMod_${{ env.YT_VERSION }}_v${{ env.YOUMOD_VERSION }} (${{ github.run_number }}) 
+          name: v${{ env.YOUMOD_PRODUCT_VERSION }} (${{ env.YOUMOD_VERSION }})
           files: YouMod_${{ env.YT_VERSION }}_v${{ env.YOUMOD_VERSION }}.ipa
           draft: true
 

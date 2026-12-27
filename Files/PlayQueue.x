@@ -898,7 +898,10 @@ static BOOL YMPQIsOurPanelSection(id section) {
 }
 @end
 
-@interface YMPlayQueueViewController : UITableViewController
+@interface YMPlayQueueViewController : UITableViewController <UISearchResultsUpdating>
+// gEntries indices currently on screen (search filtered); table rows map through it.
+@property (nonatomic, copy) NSArray<NSNumber *> *rows;
+@property (nonatomic, copy) NSString *query;
 @end
 
 @implementation YMPlayQueueViewController
@@ -912,13 +915,75 @@ static BOOL YMPQIsOurPanelSection(id section) {
     self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemClose target:self action:@selector(close)];
     UIBarButtonItem *clear = [[UIBarButtonItem alloc] initWithTitle:YMPQLoc(@"PLAY_QUEUE_CLEAR", @"Clear queue") style:UIBarButtonItemStylePlain target:self action:@selector(clearTapped)];
     self.navigationItem.rightBarButtonItems = @[self.editButtonItem, clear];
+
+    UISearchController *search = [[UISearchController alloc] initWithSearchResultsController:nil];
+    search.searchResultsUpdater = self;
+    search.obscuresBackgroundDuringPresentation = NO;
+    search.hidesNavigationBarDuringPresentation = NO;
+    search.searchBar.placeholder = YMPQLoc(@"QUEUE_SEARCH", @"Search videos");
+    self.navigationItem.searchController = search;
+    self.navigationItem.hidesSearchBarWhenScrolling = NO;
+    self.definesPresentationContext = YES;
+
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(refresh) name:kYMPQChanged object:nil];
     YMPQLoad();
+    [self reload];
 }
 
 - (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; }
-- (void)refresh { if (!self.tableView.hasActiveDrag && !self.isEditing) [self.tableView reloadData]; }
+- (void)refresh { if (!self.tableView.hasActiveDrag && !self.isEditing) [self reload]; }
 - (void)close { [self dismissViewControllerAnimated:YES completion:nil]; }
+
+// Rows shown in the table: the whole queue, or the entries matching the search box
+// (title, channel or video ID).
+- (void)updateRows {
+    NSString *q = [self.query stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    NSMutableArray<NSNumber *> *rows = [NSMutableArray arrayWithCapacity:gEntries.count];
+    NSStringCompareOptions o = NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch;
+    for (NSUInteger i = 0; i < gEntries.count; i++) {
+        if (q.length == 0) { [rows addObject:@(i)]; continue; }
+        NSDictionary *e = gEntries[i];
+        for (id v in @[e[@"title"] ?: @"", e[@"channel"] ?: @"", e[@"id"] ?: @""]) {
+            NSString *s = [v isKindOfClass:NSString.class] ? v : @"";
+            if ([s rangeOfString:q options:o].location != NSNotFound) { [rows addObject:@(i)]; break; }
+        }
+    }
+    self.rows = rows;
+}
+
+// The gEntries index behind a table row (NSNotFound when the mapping is stale).
+- (NSUInteger)entryIndexForRow:(NSInteger)row {
+    if (row < 0 || row >= (NSInteger)self.rows.count) return NSNotFound;
+    NSUInteger i = self.rows[row].unsignedIntegerValue;
+    return i < gEntries.count ? i : NSNotFound;
+}
+
+- (void)updateEmptyState {
+    UITableView *tv = self.tableView;
+    if (self.rows.count > 0) { tv.backgroundView = nil; return; }
+    UILabel *l = [UILabel new];
+    l.numberOfLines = 0;
+    l.textColor = UIColor.secondaryLabelColor;
+    l.textAlignment = NSTextAlignmentCenter;
+    l.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
+    l.text = gEntries.count == 0
+        ? YMPQLoc(@"PLAY_QUEUE_EMPTY", @"Nothing queued. Use \"Play next in queue\" or \"Play last in queue\" in a video's menu.")
+        : YMPQLoc(@"QUEUE_NO_RESULTS", @"No matching videos");
+    tv.backgroundView = l;
+}
+
+- (void)reload {
+    [self updateRows];
+    [self updateEmptyState];
+    [self.tableView reloadData];
+}
+
+- (void)updateSearchResultsForSearchController:(UISearchController *)searchController {
+    NSString *text = searchController.searchBar.text ?: @"";
+    if ([text isEqualToString:self.query ?: @""]) return;
+    self.query = text;
+    [self reload];
+}
 
 - (void)clearTapped {
     if (gEntries.count == 0) return;
@@ -926,45 +991,48 @@ static BOOL YMPQIsOurPanelSection(id section) {
     gCurrentID = nil;
     YMPQChangedNow();
     NSLog(@"[YouMod] queue: cleared");
-    [self.tableView reloadData];
+    [self reload];
 }
 
 - (NSInteger)tableView:(UITableView *)tv numberOfRowsInSection:(NSInteger)s {
-    if (gEntries.count == 0) {
-        UILabel *l = [UILabel new];
-        l.text = YMPQLoc(@"PLAY_QUEUE_EMPTY", @"Nothing queued. Use \"Play next in queue\" or \"Play last in queue\" in a video's menu.");
-        l.numberOfLines = 0;
-        l.textColor = UIColor.secondaryLabelColor;
-        l.textAlignment = NSTextAlignmentCenter;
-        l.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
-        tv.backgroundView = l;
-    } else tv.backgroundView = nil;
     self.navigationItem.rightBarButtonItems.lastObject.enabled = gEntries.count > 0;
-    return gEntries.count;
+    return self.rows.count;
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tv cellForRowAtIndexPath:(NSIndexPath *)ip {
     YMPQCell *cell = [tv dequeueReusableCellWithIdentifier:@"entry" forIndexPath:ip];
-    [cell configureWithEntry:gEntries[ip.row]];
-    cell.accessoryType = [gEntries[ip.row][@"id"] isEqualToString:gCurrentID] ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
+    NSUInteger i = [self entryIndexForRow:ip.row];
+    if (i == NSNotFound) return cell;
+    NSDictionary *e = gEntries[i];
+    [cell configureWithEntry:e];
+    cell.accessoryType = [e[@"id"] isEqualToString:gCurrentID] ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
     return cell;
 }
 
 - (void)tableView:(UITableView *)tv didSelectRowAtIndexPath:(NSIndexPath *)ip {
     [tv deselectRowAtIndexPath:ip animated:YES];
-    if (![gEntries[ip.row][@"id"] isEqualToString:gCurrentID]) YMPQPlayEntryNow(ip.row);
+    NSUInteger i = [self entryIndexForRow:ip.row];
+    if (i == NSNotFound) return;
+    if (![gEntries[i][@"id"] isEqualToString:gCurrentID]) YMPQPlayEntryNow(i);
     [self close];
 }
 
 - (UISwipeActionsConfiguration *)tableView:(UITableView *)tv trailingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)ip {
-    if ([gEntries[ip.row][@"id"] isEqualToString:gCurrentID]) return [UISwipeActionsConfiguration configurationWithActions:@[]];
+    NSUInteger i = [self entryIndexForRow:ip.row];
+    if (i == NSNotFound || [gEntries[i][@"id"] isEqualToString:gCurrentID]) return [UISwipeActionsConfiguration configurationWithActions:@[]];
+    NSString *vid = gEntries[i][@"id"];
     UIContextualAction *remove = [UIContextualAction contextualActionWithStyle:UIContextualActionStyleDestructive title:nil
                                                                       handler:^(UIContextualAction *a, UIView *v, void (^done)(BOOL)) {
-        if (ip.row < (NSInteger)gEntries.count) {
-            NSLog(@"[YouMod] queue: removed %@", gEntries[ip.row][@"id"]);
-            [gEntries removeObjectAtIndex:ip.row];
-            [tv deleteRowsAtIndexPaths:@[ip] withRowAnimation:UITableViewRowAnimationAutomatic];
-            YMPQChangedNow();
+        NSUInteger idx = YMPQIndexOf(vid);
+        if (idx != NSNotFound) {
+            NSLog(@"[YouMod] queue: removed %@", vid);
+            [gEntries removeObjectAtIndex:idx];
+            [self updateRows];   // keep the row mapping in step while the row animates out
+            // The change notice goes out when the row is gone, so its system
+            // delete animation is not cut short by the reload it triggers.
+            [tv performBatchUpdates:^{
+                [tv deleteRowsAtIndexPaths:@[ip] withRowAnimation:UITableViewRowAnimationAutomatic];
+            } completion:^(BOOL finished) { YMPQChangedNow(); }];
         }
         done(YES);
     }];
@@ -973,25 +1041,35 @@ static BOOL YMPQIsOurPanelSection(id section) {
 }
 
 - (UITableViewCellEditingStyle)tableView:(UITableView *)tv editingStyleForRowAtIndexPath:(NSIndexPath *)ip {
-    return [gEntries[ip.row][@"id"] isEqualToString:gCurrentID] ? UITableViewCellEditingStyleNone : UITableViewCellEditingStyleDelete;
+    NSUInteger i = [self entryIndexForRow:ip.row];
+    return i != NSNotFound && [gEntries[i][@"id"] isEqualToString:gCurrentID] ? UITableViewCellEditingStyleNone : UITableViewCellEditingStyleDelete;
 }
 
-- (BOOL)tableView:(UITableView *)tv canMoveRowAtIndexPath:(NSIndexPath *)ip { return YES; }
+// Reordering only makes sense with the whole queue on screen.
+- (BOOL)tableView:(UITableView *)tv canMoveRowAtIndexPath:(NSIndexPath *)ip { return self.rows.count == gEntries.count; }
 
 - (void)tableView:(UITableView *)tv moveRowAtIndexPath:(NSIndexPath *)from toIndexPath:(NSIndexPath *)to {
-    NSMutableDictionary *e = gEntries[from.row];
-    [gEntries removeObjectAtIndex:from.row];
-    [gEntries insertObject:e atIndex:to.row];
-    NSLog(@"[YouMod] queue: moved %@ to %ld", e[@"id"], (long)to.row);
+    NSUInteger f = [self entryIndexForRow:from.row], t = [self entryIndexForRow:to.row];
+    if (f == NSNotFound || t == NSNotFound || f == t) return;
+    NSMutableDictionary *e = gEntries[f];
+    [gEntries removeObjectAtIndex:f];
+    [gEntries insertObject:e atIndex:t];
+    NSLog(@"[YouMod] queue: moved %@ to %lu", e[@"id"], (unsigned long)t);
+    [self updateRows];
     YMPQChangedNow();
 }
 
 - (void)tableView:(UITableView *)tv commitEditingStyle:(UITableViewCellEditingStyle)style forRowAtIndexPath:(NSIndexPath *)ip {
-    if (style != UITableViewCellEditingStyleDelete || ip.row >= (NSInteger)gEntries.count) return;
-    NSLog(@"[YouMod] queue: removed %@", gEntries[ip.row][@"id"]);
-    [gEntries removeObjectAtIndex:ip.row];
-    [tv deleteRowsAtIndexPaths:@[ip] withRowAnimation:UITableViewRowAnimationAutomatic];
-    YMPQChangedNow();
+    NSUInteger i = [self entryIndexForRow:ip.row];
+    if (style != UITableViewCellEditingStyleDelete || i == NSNotFound) return;
+    NSLog(@"[YouMod] queue: removed %@", gEntries[i][@"id"]);
+    [gEntries removeObjectAtIndex:i];
+    [self updateRows];   // keep the row mapping in step while the row animates out
+    // The change notice goes out when the row is gone, so its system delete
+    // animation is not cut short by the reload it triggers.
+    [tv performBatchUpdates:^{
+        [tv deleteRowsAtIndexPaths:@[ip] withRowAnimation:UITableViewRowAnimationAutomatic];
+    } completion:^(BOOL finished) { YMPQChangedNow(); }];
 }
 
 @end

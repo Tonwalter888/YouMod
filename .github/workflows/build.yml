@@ -76,15 +76,18 @@ jobs:
           tags=$(git ls-remote --tags --refs "https://github.com/${{ github.repository }}" "v$today-*")
           last=$(echo "$tags" | sed -n 's/.*-\([0-9]*\)$/\1/p' | sort -n | tail -1)
           echo "VERSION=$today-$((${last:-0} + 1))" >> $GITHUB_ENV
+          # Product version (e.g. 2.1), kept in control before the build id is stamped in.
+          echo "PRODUCT_VERSION=$(grep -m1 '^Version:' YouMod/control | cut -d' ' -f2)" >> $GITHUB_ENV
 
       - name: Stamp version
         run: |
           cd YouMod
           export SHA=$(git rev-parse HEAD)
           perl -pi -e 's/^Version:.*/Version: $ENV{VERSION}/' control
-          perl -pi -e 's/(#define YouModVersion @")[^"]*/$1$ENV{VERSION}/; s/(#define YouModCommit @")[^"]*/$1$ENV{SHA}/' Files/Headers.h
-          grep '^Version:' control
-          grep 'define YouMod\(Version\|Commit\)' Files/Headers.h
+          echo "X-YouMod-Product-Version: $PRODUCT_VERSION" >> control
+          perl -pi -e 's/(#define YouModBuildID @")[^"]*/$1$ENV{VERSION}/; s/(#define YouModCommit @")[^"]*/$1$ENV{SHA}/' Files/Headers.h
+          grep -E '^(Version|X-YouMod-Product-Version):' control
+          grep 'define YouMod\(BuildID\|Version\|Commit\)' Files/Headers.h
 
       - name: Build YouMod
         run: |
@@ -127,7 +130,7 @@ jobs:
             gh api -X PATCH "repos/$REPO/git/refs/tags/nightly" -f sha="$SHA" -F force=true
           else
             gh release create nightly --repo "$REPO" --target "$SHA" \
-              --title "Latest build" --notes "-"
+              --title "v$PRODUCT_VERSION ($VERSION)" --notes "-"
           fi
           for a in $(gh release view nightly --repo "$REPO" --json assets -q '.assets[].name'); do
             gh release delete-asset nightly "$a" --repo "$REPO" -y
@@ -142,7 +145,7 @@ jobs:
             '<!--' \
             "Build ${{ github.run_number }} - ${SHA::7} - $(git -C YouMod log -1 --pretty=%s)" \
             '-->')
-          gh release edit nightly --repo "$REPO" --prerelease=false --notes "$NOTES"
+          gh release edit nightly --repo "$REPO" --prerelease=false --title "v$PRODUCT_VERSION ($VERSION)" --notes "$NOTES"
 
       - name: Build APT repo
         run: |

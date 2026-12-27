@@ -135,6 +135,8 @@
 "QUEUE_ADD" = "추가";
 "QUEUE_INVALID_URL" = "YouTube 링크나 동영상 ID가 아닙니다";
 "QUEUE_EMPTY" = "대기열이 비어 있습니다";
+"QUEUE_SEARCH" = "동영상 검색";
+"QUEUE_NO_RESULTS" = "일치하는 동영상 없음";
 "QUEUE_TAP_RETRY" = "탭하여 다시 시도";
 "PLAY_QUEUE_PLAYING_NEXT" = "다음에 재생";
 "PLAY_QUEUE_ADDED" = "현재 재생목록에 추가됨";

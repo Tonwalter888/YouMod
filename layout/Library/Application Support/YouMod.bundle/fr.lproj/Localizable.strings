@@ -135,6 +135,8 @@
 "QUEUE_ADD" = "Add";
 "QUEUE_INVALID_URL" = "Not a YouTube link or video ID";
 "QUEUE_EMPTY" = "The queue is empty";
+"QUEUE_SEARCH" = "Rechercher des vidéos";
+"QUEUE_NO_RESULTS" = "Aucune vidéo correspondante";
 "QUEUE_TAP_RETRY" = "tap to retry";
 "PLAY_QUEUE_PLAYING_NEXT" = "Playing next";
 "PLAY_QUEUE_ADDED" = "Added to queue";

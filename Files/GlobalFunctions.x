@@ -152,17 +152,19 @@
 }
 
 + (void)configureSharePopover:(UIActivityViewController *)activityVC sourceView:(UIView *)sourceView {
-    if ([self isPad] && activityVC) {
-        UIView *targetView = sourceView ?: [self topViewController:nil].view;
-        if (targetView) {
-            activityVC.popoverPresentationController.sourceView = targetView;
-            CGRect bounds = targetView.bounds;
-            if (CGRectIsEmpty(bounds) && targetView.window) {
-                bounds = targetView.window.bounds;
-            }
-            activityVC.popoverPresentationController.sourceRect = CGRectMake(bounds.size.width / 2, bounds.size.height, 0, 0);
-            activityVC.popoverPresentationController.permittedArrowDirections = 0;
-        }
+    UIView *targetView = sourceView ?: [self topViewController:nil].view;
+    CGRect bounds = targetView.bounds;
+    if (CGRectIsEmpty(bounds) && targetView.window) {
+        bounds = targetView.window.bounds;
+    }
+    [self configureSharePopover:activityVC sourceView:targetView sourceRect:CGRectMake(bounds.size.width / 2, bounds.size.height, 0, 0) permittedArrowDirections:0];
+}
+
++ (void)configureSharePopover:(UIActivityViewController *)activityVC sourceView:(UIView *)sourceView sourceRect:(CGRect)sourceRect permittedArrowDirections:(UIPopoverArrowDirection)arrowDirections {
+    if ([self isPad] && activityVC && sourceView) {
+        activityVC.popoverPresentationController.sourceView = sourceView;
+        activityVC.popoverPresentationController.sourceRect = sourceRect;
+        activityVC.popoverPresentationController.permittedArrowDirections = arrowDirections;
     }
 }
 

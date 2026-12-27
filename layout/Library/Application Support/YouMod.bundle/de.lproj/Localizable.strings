@@ -137,6 +137,8 @@
 "QUEUE_ADD" = "Hinzufügen";
 "QUEUE_INVALID_URL" = "Kein YouTube-Link und keine Video-ID";
 "QUEUE_EMPTY" = "Die Warteschlange ist leer";
+"QUEUE_SEARCH" = "Videos suchen";
+"QUEUE_NO_RESULTS" = "Keine passenden Videos";
 "QUEUE_TAP_RETRY" = "zum Wiederholen tippen";
 "PLAY_QUEUE_PLAYING_NEXT" = "Läuft als Nächstes";
 "PLAY_QUEUE_ADDED" = "Zur Wiedergabeliste hinzugefügt";

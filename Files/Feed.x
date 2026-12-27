@@ -69,6 +69,8 @@
 }
 %end
 
+/*
 %hook YTFloatingBarExperiment
 + (BOOL)enableFloatingBottomBar { return YES; } // testing for #245
 %end
+*/

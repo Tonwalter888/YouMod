@@ -448,6 +448,10 @@ static AVPlayer *ymLibraryPlayer = nil;
 // Library player was playing when the app left the foreground. Cleared when the app is active again.
 static BOOL ymLibraryKeepAlive = NO;
 static BOOL ymLibraryPiPActive = NO;
+
+// Read by PiPCaptions: the library player draws its own embedded subtitles in PiP,
+// so YouTube's caption overlay must stay out of that session.
+BOOL YMLibraryPlayerPiPIsActive(void) { return ymLibraryPiPActive; }
 // Player was detached from its view controller to keep video files playing in the background.
 static BOOL ymLibraryPlayerDetached = NO;
 
