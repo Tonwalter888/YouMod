@@ -12,8 +12,9 @@ BOOL YMHostBundleSupportsLiquidGlass(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         NSString *platformVersion = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"DTPlatformVersion"];
-        supported = platformVersion != nil &&
-                    [platformVersion compare:@"26.0" options:NSNumericSearch] != NSOrderedAscending;
+        // Not @available: it fails to link on some Linux toolchains.
+        supported = [NSProcessInfo.processInfo isOperatingSystemAtLeastVersion:(NSOperatingSystemVersion){26, 0, 0}] &&
+                    platformVersion != nil && [platformVersion compare:@"26.0" options:NSNumericSearch] != NSOrderedAscending;
     });
     return supported;
 }
@@ -175,6 +176,17 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
 }
 %end
 
+%hook YTSearchViewControllerImpl
+- (void)viewWillAppear:(BOOL)animated {
+    %orig;
+    UIView *voiceView = [self valueForKey:@"_voiceButtonContainerView"];
+    for (UIView *sub in voiceView.subviews) {
+        if (![sub isKindOfClass:%c(UIButton)]) [sub removeFromSuperview];
+        else YouModApplyLiquidGlassToView(sub, YES);
+    }
+}
+%end
+
 %hook YTSearchBarView
 - (void)setBackgroundColor:(UIColor *)color {
     YouModApplyLiquidGlassToView(self, YES);
@@ -269,6 +281,27 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
     [self avkit_setGlassBackgroundStyle:2];
 }
 %end
+
+@interface GOOHUDMessageViewDefault : UIView
+@property (nonatomic, strong, readwrite) UIControl *containerView;
+@property (nonatomic, strong, readwrite) UILabel *label;
+@end
+
+@interface YTHUDMessageView : GOOHUDMessageViewDefault
+@end
+
+%hook YTHUDMessageView
+- (void)didMoveToWindow {
+    %orig;
+    UIControl *container = self.containerView;
+    container.backgroundColor = [UIColor clearColor];
+    [container avkit_setGlassBackgroundStyle:2];
+    UILabel *l = self.label;
+    l.textColor = [UIColor colorWithDynamicProvider:^UIColor * _Nonnull(UITraitCollection * _Nonnull traitCollection) {
+        return [YMHelpers isDarkMode:l] ? [UIColor whiteColor] : [UIColor blackColor];
+    }];
+}
+%end
 %end
 
 // Shared dialog/sheet hooks for both Liquid Glass and OLEDTheme so each class is only hooked once.
@@ -287,14 +320,15 @@ void YouModApplyLiquidGlassToView(UIView *view, BOOL wantsBackground) {
 }
 - (void)willMoveToSuperview:(UIView *)view {
     %orig;
-    if (view && ![view isKindOfClass:%c(GOOShrinkWrapView)] && ![view isKindOfClass:%c(YTContextualWrapView)]) [self avkit_setGlassBackgroundStyle:2];
+    if (YouModLiquidGlassActive() && view && [view isKindOfClass:%c(YTDraggableView)]) [self avkit_setGlassBackgroundStyle:2];
 }
 %end
 
 %hook GOODialogView
 - (void)setBackgroundColor:(UIColor *)color {
-    if (YouModLiquidGlassActive() && ![self.superview isKindOfClass:%c(YTAlertView)]) return %orig([UIColor clearColor]);
-    %orig(YMOLEDDynamicColor(self, [UIColor whiteColor]));
+    if (![self.superview isKindOfClass:%c(YTAlertView)] && YouModLiquidGlassActive()) color = [UIColor clearColor];
+    else if (color != [UIColor clearColor]) color = YMOLEDDynamicColor(self, [UIColor whiteColor]);
+    %orig(color);
 }
 %end
 %end

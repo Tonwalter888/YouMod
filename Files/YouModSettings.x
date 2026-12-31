@@ -411,6 +411,9 @@ static NSString *YMFormattedSliderValue(NSString *key, float value) {
         if ([number hasSuffix:@"."]) number = [number substringToIndex:number.length - 1];
         return [number stringByAppendingString:@"x"];
     }
+    if ([key isEqualToString:FakeBrightnessMaxOpacity]) {
+        return [NSString stringWithFormat:@"%d%%", (int)roundf(value * 100)];
+    }
     NSDateComponentsFormatter *formatter = [[NSDateComponentsFormatter alloc] init];
     formatter.allowedUnits = NSCalendarUnitSecond;
     formatter.unitsStyle = NSDateComponentsFormatterUnitsStyleAbbreviated;
@@ -501,8 +504,22 @@ void YMAnimateThemeChange(UIView *view, void (^changes)(void)) {
 - (BOOL)showsVersionFooter { return [objc_getAssociatedObject(self, kYMShowsVersionFooterKey) boolValue]; }
 - (void)setShowsVersionFooter:(BOOL)shows { objc_setAssociatedObject(self, kYMShowsVersionFooterKey, @(shows), OBJC_ASSOCIATION_RETAIN_NONATOMIC); }
 
-// Thin unselectable footer "YouTube <ver> • YouMod <ver>" (leading/trailing +
-// natural alignment = RTL-safe).
+// Tweak build date (__DATE__, "Mmm dd yyyy") rendered like CI's build ids: yyyy.M.d.
+static NSString *YMBuildDateString(void) {
+    NSString *raw = [@__DATE__ stringByReplacingOccurrencesOfString:@"  " withString:@" "]; // single-digit days are space-padded
+    NSDateFormatter *parse = [[NSDateFormatter alloc] init];
+    parse.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
+    parse.dateFormat = @"MMM d yyyy";
+    NSDate *date = [parse dateFromString:raw];
+    if (!date) return raw;
+    NSDateFormatter *show = [[NSDateFormatter alloc] init];
+    show.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
+    show.dateFormat = @"yyyy.M.d";
+    return [show stringFromDate:date];
+}
+
+// Thin unselectable footer "YouTube <ver> • YouMod v<ver> (<build date>)"
+// (leading/trailing + natural alignment = RTL-safe).
 - (UIView *)ymVersionFooterView {
     // tableFooterView is frame-sized (no constraints), so give it a real height.
     UIView *footer = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 0, 60)];
@@ -516,7 +533,9 @@ void YMAnimateThemeChange(UIView *view, void (^changes)(void)) {
     @try {
         ytVersion = [%c(YTVersionUtils) appVersion] ?: @"";
     } @catch (...) {}
-    label.text = [NSString stringWithFormat:@"YouTube %@ • YouMod build %@ (%@)", ytVersion, YouModVersion, [YouModCommit substringToIndex:MIN((NSUInteger)7, YouModCommit.length)]];
+    // CI builds show their stamped build id (2026.12.26-2); local builds show the tweak build date.
+    NSString *buildID = YouModBuildID.integerValue > 0 ? YouModBuildID : YMBuildDateString();
+    label.text = [NSString stringWithFormat:@"YouTube %@ • YouMod v%@ (%@)", ytVersion, YouModVersion, buildID];
     label.font = [UIFont systemFontOfSize:13 weight:UIFontWeightLight];
     label.textColor = [self ymSecondaryColor];
     label.textAlignment = NSTextAlignmentNatural; // follows RTL/LTR

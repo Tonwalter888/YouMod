@@ -11,6 +11,8 @@
 @property (nonatomic, strong, readonly) MLInnerTubeCaptionTrack *activeCaptionTrack;
 @property (nonatomic, strong, readonly) MLInnerTubePlayerConfig *config;
 @property (nonatomic, strong, readwrite) id <MLVideoFormatConstraint> videoFormatConstraint;
+- (NSInteger)itemState;
 - (void)ABRPolicy:(MLABRPolicy *)policy selectableFormatsDidChange:(NSArray <MLFormat *> *)formats;
 - (NSArray <MLFormat *> *)selectableVideoFormats;
+- (void)setActiveCaptionTrack:(MLInnerTubeCaptionTrack *)track selectionReason:(NSInteger)reason;
 @end

@@ -613,7 +613,7 @@ NSString *YouModGlobalAuthHeader = nil;
 + (void)handlePostLongPressForView:(_ASDisplayView *)view {
     NSMutableArray *items = [NSMutableArray array];
     NSString *postText = [self extractCommentTextFromView:view isPost:YES];
-    UIImage *currentImage = [self extractCurrentPictureFromView:view];
+    // UIImage *currentImage = [self extractCurrentPictureFromView:view];
 
     if (postText && postText.length > 0) {
         [items addObject:[YouModMenuItem itemWithTitle:LOC(@"TRANSLATE_POST") subtitle:nil icon:[YMHelpers ytIconImage:897 useCustomColor:NO customColor:nil] color:nil handler:^{
@@ -635,6 +635,7 @@ NSString *YouModGlobalAuthHeader = nil;
         if (image) [self copyImageToPasteboard:image successKey:@"COPIED_TO_CLIPBOARD"];
     }]];
 
+    /*
     if (currentImage) {
         [items addObject:[YouModMenuItem itemWithTitle:LOC(@"SAVE_CURRENT_POST_IMAGE") subtitle:nil icon:[YMHelpers ytIconImage:367 useCustomColor:YES customColor:[YMHelpers accentColor]] color:[YMHelpers accentColor] handler:^{
             YouModHandlePostDownloadImage(currentImage, view._viewControllerForAncestor);
@@ -644,6 +645,7 @@ NSString *YouModGlobalAuthHeader = nil;
             [self copyImageToPasteboard:currentImage successKey:@"COPIED_TO_CLIPBOARD"];
         }]];
     }
+    */
 
     UIViewController *presenter = view._viewControllerForAncestor;
     if (!presenter) return;

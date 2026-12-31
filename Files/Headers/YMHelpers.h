@@ -25,6 +25,8 @@
 + (BOOL)isPadHardware;
 // Centers an activity sheet popover on iPad.
 + (void)configureSharePopover:(UIActivityViewController *)activityVC sourceView:(UIView *)sourceView;
+// Anchors an iPad activity sheet popover to a rect inside sourceView (e.g. a share button), with an arrow.
++ (void)configureSharePopover:(UIActivityViewController *)activityVC sourceView:(UIView *)sourceView sourceRect:(CGRect)sourceRect permittedArrowDirections:(UIPopoverArrowDirection)arrowDirections;
 // 11-char video ID from a watch/thumbnail/share URL, or @"" when not found.
 + (NSString *)extractYouTubeVideoID:(NSString *)urlString;
 @end

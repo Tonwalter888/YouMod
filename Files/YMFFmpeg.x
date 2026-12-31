@@ -203,6 +203,8 @@ void YMFFmpegMuxTracks(NSURL *videoURL, NSArray<NSURL *> *audioURLs, NSArray<YMF
 
         NSString *extension = outputURL.pathExtension.lowercaseString;
         BOOL isMP4 = [extension isEqualToString:@"mp4"] || [extension isEqualToString:@"m4a"];
+        // MP4 can't carry WebVTT, and ffmpeg has no default subtitle encoder for it.
+        if (isMP4 && subtitleInputs.count > 0) [arguments addObjectsFromArray:@[@"-c:s", @"mov_text"]];
 
         void (^tag)(NSString *, NSUInteger, NSString *, NSString *) = ^(NSString *kind, NSUInteger index, NSString *key, NSString *value) {
             if (value.length == 0) return;

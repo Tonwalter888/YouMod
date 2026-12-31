@@ -2,6 +2,7 @@
 #import "ASLayoutElementStyleYoga.h"
 
 @interface ASDisplayNode : NSObject
+@property (nonatomic, weak, readonly) ASDisplayNode *supernode;
 @property (atomic, copy, readwrite) NSArray *yogaChildren;
 @property (atomic, copy, readwrite) NSString *accessibilityIdentifier;
 @property (atomic, copy, readwrite) UIColor *backgroundColor;

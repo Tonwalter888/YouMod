@@ -79,7 +79,7 @@ YouMod is being worked on by a team of three
 - [AppropriateNet2928](https://github.com/AppropriateNet2928) - Experimental playback fix
 - [ytkace](https://github.com/itzzace/ytkace) - Reference for request-copying for our SABR resolver
 - [Morphe](https://github.com/MorpheApp/morphe-patches) - Reference for AiSList implementation, original title fetching and some other features
-- [SponsorBlock](https://sponsor.ajay.app) - SponsorBlock segments API
+- [SponsorBlock](https://sponsor.ajay.app) and [DeArrow](https://dearrow.ajay.app) - segments, titles and thumbnails data, used under the [database and API license](https://github.com/ajayyy/SponsorBlock/wiki/Database-and-API-License)
 - [AiSList](https://github.com/Override92/AiSList) - AI channel filtering
 - [Google Fonts](https://fonts.google.com/icons) - Icons for custom tabs
 - And [PoomSmart](https://github.com/PoomSmart)'s tweaks

@@ -9,6 +9,7 @@
 @end
 
 @interface YTReelPlayerViewController (YouMod)
+- (void)playbackControllerDidActivateVideo:(YTSingleVideoController *)video withPlayerResponse:(id)response;
 - (void)reelContentViewRequestsAdvanceToNextVideo:(id)arg;
 - (void)reelContentViewRequestsPlayPauseToggle:(id)arg;
 - (id)audioTrackController;

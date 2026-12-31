@@ -343,11 +343,30 @@ static void YMQLoadThumbnail(NSString *videoID, void (^completion)(UIImage *imag
     }] resume];
 }
 
+// Rough wrapped-line count of a label's text. Rows are self-sizing, so the view
+// controller uses it to notice when a row has to be re-measured.
+static NSInteger YMQLines(NSString *text, UILabel *label) {
+    if (text.length == 0) return 0;
+    UIFont *font = label.font ?: [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
+    CGFloat width = CGRectGetWidth(label.bounds);
+    if (width < 1) width = 240;
+    CGRect r = [text boundingRectWithSize:CGSizeMake(width, CGFLOAT_MAX)
+                                  options:NSStringDrawingUsesLineFragmentOrigin
+                               attributes:@{NSFontAttributeName: font}
+                                  context:nil];
+    return MAX(1, (NSInteger)ceil(CGRectGetHeight(r) / font.lineHeight));
+}
+
 @interface YMQueueCell : UITableViewCell
 @property (nonatomic, strong) UIImageView *thumb, *stateIcon;
 @property (nonatomic, strong) UILabel *titleLabel, *statusLabel;
 @property (nonatomic, strong) UIProgressView *bar;
 @property (nonatomic, copy) NSString *videoID;
+// Line counts and bar visibility from the last configure — when they change, the row height changes.
+@property (nonatomic, assign) NSInteger titleLines, statusLines;
+@property (nonatomic, assign) BOOL barShown;
+// Fills the row; returns YES when the row height changed and it must be re-measured.
+- (BOOL)configureWithJob:(YMQueueJob *)j paused:(BOOL)paused;
 @end
 
 @implementation YMQueueCell
@@ -391,14 +410,15 @@ static void YMQLoadThumbnail(NSString *videoID, void (^completion)(UIImage *imag
     return self;
 }
 
-- (void)configureWithJob:(YMQueueJob *)j paused:(BOOL)paused {
+- (BOOL)configureWithJob:(YMQueueJob *)j paused:(BOOL)paused {
+    NSString *title = j.title.length ? j.title : j.videoID;
     if (![self.videoID isEqualToString:j.videoID]) {
         self.videoID = j.videoID;
         self.thumb.image = nil;
         NSString *vid = j.videoID;
         YMQLoadThumbnail(vid, ^(UIImage *img) { if ([self.videoID isEqualToString:vid]) self.thumb.image = img; });
     }
-    self.titleLabel.text = j.title.length ? j.title : j.videoID;
+    self.titleLabel.text = title;
     NSString *status, *icon = nil; UIColor *color = UIColor.secondaryLabelColor, *iconColor = UIColor.secondaryLabelColor;
     switch (j.state) {
         case YMQueueStateQueued:
@@ -427,12 +447,24 @@ static void YMQLoadThumbnail(NSString *videoID, void (^completion)(UIImage *imag
     self.statusLabel.textColor = color;
     self.stateIcon.image = icon ? YMQSymbol(icon, iconColor) : nil;
     self.stateIcon.hidden = icon == nil;   // collapses in the stack view
-    self.bar.hidden = j.state != YMQueueStateRunning;
+    BOOL barShown = j.state == YMQueueStateRunning;
+    self.bar.hidden = !barShown;
     self.bar.progress = j.progress;
+    // The row is self-sizing: report when its height has to be re-measured.
+    NSInteger titleLines = YMQLines(title, self.titleLabel);
+    NSInteger statusLines = YMQLines(status, self.statusLabel);
+    BOOL resized = titleLines != self.titleLines || statusLines != self.statusLines || barShown != self.barShown;
+    self.titleLines = titleLines; self.statusLines = statusLines; self.barShown = barShown;
+    return resized;
 }
 @end
 
-@interface YMDownloadQueueViewController : UITableViewController
+@interface YMDownloadQueueViewController : UITableViewController <UISearchResultsUpdating>
+// The rows currently on screen (after the search filter); the table is updated
+// by diffing against it, never with reloadData (which kills open swipes).
+@property (nonatomic, copy) NSArray<YMQueueJob *> *visibleJobs;
+@property (nonatomic, copy) NSString *query;
+@property (nonatomic, assign) NSInteger barState;   // paused/done flags the nav menu was built for
 @end
 
 @implementation YMDownloadQueueViewController
@@ -452,16 +484,67 @@ static void YMQLoadThumbnail(NSString *videoID, void (^completion)(UIImage *imag
     self.tableView.estimatedRowHeight = 76;
     [self.tableView registerClass:YMQueueCell.class forCellReuseIdentifier:@"job"];
     self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemClose target:self action:@selector(close)];
+
+    UISearchController *search = [[UISearchController alloc] initWithSearchResultsController:nil];
+    search.searchResultsUpdater = self;
+    search.obscuresBackgroundDuringPresentation = NO;
+    search.hidesNavigationBarDuringPresentation = NO;
+    search.searchBar.placeholder = YMQLoc(@"QUEUE_SEARCH", @"Search videos");
+    self.navigationItem.searchController = search;
+    self.navigationItem.hidesSearchBarWhenScrolling = NO;
+    self.definesPresentationContext = YES;
+
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(refresh) name:kYMQueueChanged object:nil];
     [self refresh];
 }
 
 - (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; }
 
-- (void)refresh {
+// Jobs matching the search box (title, channel or video ID); everything when empty.
+- (NSArray<YMQueueJob *> *)filteredJobs {
+    NSArray<YMQueueJob *> *jobs = [YMDownloadQueueManager shared].jobs;
+    NSString *q = [self.query stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    if (q.length == 0) return jobs;
+    NSMutableArray<YMQueueJob *> *out = [NSMutableArray array];
+    NSStringCompareOptions o = NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch;
+    for (YMQueueJob *j in jobs) {
+        for (NSString *s in @[j.title ?: @"", j.channel ?: @"", j.videoID ?: @""]) {
+            if ([s rangeOfString:q options:o].location != NSNotFound) { [out addObject:j]; break; }
+        }
+    }
+    return out;
+}
+
+- (void)updateSearchResultsForSearchController:(UISearchController *)searchController {
+    NSString *text = searchController.searchBar.text ?: @"";
+    if ([text isEqualToString:self.query ?: @""]) return;
+    self.query = text;
+    [self refresh];
+}
+
+- (void)updateEmptyState {
+    UITableView *tv = self.tableView;
+    if (self.visibleJobs.count > 0) { tv.backgroundView = nil; return; }
+    UILabel *l = (UILabel *)tv.backgroundView;
+    if (![l isKindOfClass:UILabel.class]) {
+        l = [UILabel new];
+        l.textColor = UIColor.secondaryLabelColor;
+        l.textAlignment = NSTextAlignmentCenter;
+        tv.backgroundView = l;
+    }
+    UIListContentConfiguration *c = [UIListContentConfiguration cellConfiguration];
+    l.font = c.textProperties.font;
+    BOOL searching = self.query.length > 0 && [YMDownloadQueueManager shared].jobs.count > 0;
+    l.text = searching ? YMQLoc(@"QUEUE_NO_RESULTS", @"No matching videos") : YMQLoc(@"QUEUE_EMPTY", @"The queue is empty");
+}
+
+- (void)updateBarButtons {
     YMDownloadQueueManager *m = [YMDownloadQueueManager shared];
     BOOL anyDone = NO;
     for (YMQueueJob *j in m.jobs) if (j.state == YMQueueStateDone || j.state == YMQueueStateCancelled) { anyDone = YES; break; }
+    NSInteger state = (m.paused ? 1 : 0) | (anyDone ? 2 : 0);
+    if (state == self.barState && self.navigationItem.rightBarButtonItems.count > 0) return;   // progress ticks land here too
+    self.barState = state;
     __weak typeof(self) weakSelf = self;
     UIAction *pause = [UIAction actionWithTitle:m.paused ? YMQLoc(@"QUEUE_RESUME", @"Resume") : YMQLoc(@"QUEUE_PAUSE", @"Pause")
                                           image:[UIImage systemImageNamed:m.paused ? @"play" : @"pause"] identifier:nil
@@ -473,7 +556,47 @@ static void YMQLoadThumbnail(NSString *videoID, void (^completion)(UIImage *imag
     UIBarButtonItem *more = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"ellipsis.circle"] menu:[UIMenu menuWithChildren:@[pause, clear]]];
     UIBarButtonItem *add = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAdd target:self action:@selector(addTapped)];
     self.navigationItem.rightBarButtonItems = @[more, add];
-    [self.tableView reloadData];
+}
+
+// Rows that appear or leave do it with the system animation; the rows that stay
+// are reconfigured in place. A reloadData would abort every open swipe, which is
+// why swiping to delete broke while a download was ticking away.
+- (void)refresh {
+    [self updateBarButtons];
+    NSArray<YMQueueJob *> *jobs = [self filteredJobs];
+    NSArray<YMQueueJob *> *shown = self.visibleJobs;
+    self.visibleJobs = jobs;
+    [self updateEmptyState];
+
+    UITableView *tv = self.tableView;
+    if (!shown) { [tv reloadData]; return; }   // first load
+
+    NSMutableArray<NSIndexPath *> *deleted = [NSMutableArray array], *inserted = [NSMutableArray array];
+    NSMutableArray<YMQueueJob *> *keptOld = [NSMutableArray array], *keptNew = [NSMutableArray array];
+    for (NSUInteger i = 0; i < shown.count; i++) {
+        if ([jobs containsObject:shown[i]]) [keptOld addObject:shown[i]];
+        else [deleted addObject:[NSIndexPath indexPathForRow:i inSection:0]];
+    }
+    for (NSUInteger i = 0; i < jobs.count; i++) {
+        if ([shown containsObject:jobs[i]]) [keptNew addObject:jobs[i]];
+        else [inserted addObject:[NSIndexPath indexPathForRow:i inSection:0]];
+    }
+    if (![keptOld isEqualToArray:keptNew]) { [tv reloadData]; return; }   // reordered (never happens; safety net)
+
+    if (deleted.count || inserted.count) {
+        [tv performBatchUpdates:^{
+            if (deleted.count) [tv deleteRowsAtIndexPaths:deleted withRowAnimation:UITableViewRowAnimationAutomatic];
+            if (inserted.count) [tv insertRowsAtIndexPaths:inserted withRowAnimation:UITableViewRowAnimationAutomatic];
+        } completion:nil];
+    }
+
+    BOOL resized = NO;
+    for (NSUInteger i = 0; i < jobs.count; i++) {
+        if (![shown containsObject:jobs[i]]) continue;   // new rows are configured by cellForRowAtIndexPath
+        YMQueueCell *cell = (YMQueueCell *)[tv cellForRowAtIndexPath:[NSIndexPath indexPathForRow:i inSection:0]];
+        if (cell && [cell configureWithJob:jobs[i] paused:[YMDownloadQueueManager shared].paused]) resized = YES;
+    }
+    if (resized) [tv performBatchUpdates:^{} completion:nil];   // re-measure rows whose text wrapped differently
 }
 
 - (void)close { [self dismissViewControllerAnimated:YES completion:nil]; }
@@ -501,39 +624,32 @@ static void YMQLoadThumbnail(NSString *videoID, void (^completion)(UIImage *imag
 }
 
 - (NSInteger)tableView:(UITableView *)tv numberOfRowsInSection:(NSInteger)s {
-    NSInteger n = [YMDownloadQueueManager shared].jobs.count;
-    if (n == 0) {
-        UIListContentConfiguration *c = [UIListContentConfiguration cellConfiguration];
-        UILabel *l = [UILabel new];
-        l.text = YMQLoc(@"QUEUE_EMPTY", @"The queue is empty");
-        l.textColor = UIColor.secondaryLabelColor;
-        l.textAlignment = NSTextAlignmentCenter;
-        l.font = c.textProperties.font;
-        tv.backgroundView = l;
-    } else tv.backgroundView = nil;
-    return n;
+    return self.visibleJobs.count;
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tv cellForRowAtIndexPath:(NSIndexPath *)ip {
     YMQueueCell *cell = [tv dequeueReusableCellWithIdentifier:@"job" forIndexPath:ip];
-    YMDownloadQueueManager *m = [YMDownloadQueueManager shared];
-    [cell configureWithJob:m.jobs[ip.row] paused:m.paused];
+    [cell configureWithJob:self.visibleJobs[ip.row] paused:[YMDownloadQueueManager shared].paused];
     return cell;
 }
 
 - (void)tableView:(UITableView *)tv didSelectRowAtIndexPath:(NSIndexPath *)ip {
     [tv deselectRowAtIndexPath:ip animated:YES];
-    YMQueueJob *job = [YMDownloadQueueManager shared].jobs[ip.row];
+    YMQueueJob *job = self.visibleJobs[ip.row];
     if (job.state != YMQueueStateFailed && job.state != YMQueueStateCancelled) return;
     if (job.error.length) UIPasteboard.generalPasteboard.string = [NSString stringWithFormat:@"%@\n\n%@", job.error, [YMPlayerResolver recentLog]];   // full text, the row truncates it
     [[YMDownloadQueueManager shared] retryJob:job];
 }
 
 - (UISwipeActionsConfiguration *)tableView:(UITableView *)tv trailingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)ip {
-    YMQueueJob *job = [YMDownloadQueueManager shared].jobs[ip.row];
+    if (ip.row >= (NSInteger)self.visibleJobs.count) return nil;
+    YMQueueJob *job = self.visibleJobs[ip.row];
     UIContextualAction *remove = [UIContextualAction contextualActionWithStyle:UIContextualActionStyleDestructive title:nil
                                                                       handler:^(UIContextualAction *a, UIView *v, void (^done)(BOOL)) {
-        [[YMDownloadQueueManager shared] removeJob:job]; done(YES);
+        // The row itself slides out through refresh, which diffs the queue and
+        // animates the deletion (same as PlayQueue's swipe-to-delete).
+        [[YMDownloadQueueManager shared] removeJob:job];
+        done(YES);
     }];
     remove.image = [UIImage systemImageNamed:@"trash"];
     return [UISwipeActionsConfiguration configurationWithActions:@[remove]];

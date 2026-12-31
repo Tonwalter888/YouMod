@@ -38,10 +38,22 @@
 - (BOOL)crossPlatformCoreClientGlobalConfigIosEnableBottomSheetPaddingFix { return NO; }
 - (BOOL)iosEnableMuteButtonPlayerControl { return NO; }
 - (BOOL)crossPlatformCoreClientGlobalConfigIosEnableContextualSheetsOnAllScreenSizes { return NO; }
+// Hide the "Are you there?" dialog (21.x: the flag lives on YTColdConfig, not YTGlobalConfig).
+- (BOOL)enableYouthereCommandsOnIos { return IS_ENABLED(HideAreYouThereDialog) ? NO : %orig; }
 %end
 
 %hook YTHotConfig
 - (BOOL)shortsPlayerGlobalConfigEnableReelsPictureInPictureAllowedFromPlayer { return IS_ENABLED(DisablesShortsPiP) ? NO : %orig; }
+%end
+
+// 21.x: the Shorts PiP flags above moved into the nested ShortsPlayerGlobalConfig objects.
+%hook YTColdConfigShortsPlayerGlobalConfigImpl
+- (BOOL)enableReelsPictureInPicture { return IS_ENABLED(DisablesShortsPiP) ? NO : %orig; }
+- (BOOL)enableReelsPictureInPictureIos { return IS_ENABLED(DisablesShortsPiP) ? NO : %orig; }
+%end
+
+%hook YTHotConfigShortsPlayerGlobalConfigImpl
+- (BOOL)enableReelsPictureInPictureAllowedFromPlayer { return IS_ENABLED(DisablesShortsPiP) ? NO : %orig; }
 %end
 
 %hook YTGlobalConfig

@@ -10,6 +10,7 @@
 #import "Headers/YTPlayerBarController.h"
 #import "Headers/YTPlayerViewController.h"
 #import "Headers/YTWatchController.h"
+#import "Headers/YTWatchPlaybackController.h"
 #import "Headers/YTWatchLayerViewController.h"
 #import "Headers/YTInlineMutedPlaybackStateController+Impl.h"
 #import "Headers/YTInlineMutedPlaybackWatchController.h"
@@ -308,6 +309,7 @@
 #define HideSurveys @"YouModHideSurveys"
 #define HideRelatedVideos @"YouModHideRelatedVideos"
 #define DeArrowEnabled @"YouModDeArrowEnabled"
+#define DeArrowTitles @"YouModDeArrowTitles"
 #define AiSListBlockHome @"YouModAiSListBlockHome"
 #define AiSListBlockSearch @"YouModAiSListBlockSearch"
 #define AiSListWarnHome @"YouModAiSListWarnHome"
@@ -360,6 +362,9 @@
 #define GestureHUD @"YouModGestureHUD"
 #define GestureHUDSize @"YouModGestureHUDSize"
 #define GestureHUDPosition @"YouModGestureHUDPosition"
+#define FakeBrightness @"YouModFakeBrightness"
+#define FakeBrightnessMaxOpacity @"YouModFakeBrightnessMaxOpacity"
+#define FakeBrightnessAlpha @"YouModFakeBrightnessAlpha"
 #define DisablesDoubleTap @"YouModDisablesDoubleTap"
 #define DisablesLongHold @"YouModDisablesLongHold"
 #define AutoExitFullScreen @"YouModAutoExitFullScreen"
@@ -395,12 +400,19 @@
 #define RemoveVideoClipButton @"YouModRemoveVideoClipButton"
 #define RemoveVideoRemixButton @"YouModRemoveVideoRemixButton"
 #define RemoveVideoLiveChatButton @"YouModRemoveVideoLiveChatButton"
+#define RemoveVideoAskButton @"YouModRemoveVideoAskButton"
+#define RemoveVideoCommentsButton @"YouModRemoveVideoCommentsButton"
+#define RemoveVideoThanksButton @"YouModRemoveVideoThanksButton"
+#define RemoveVideoHypeButton @"YouModRemoveVideoHypeButton"
+#define RemoveVideoStopAdsButton @"YouModRemoveVideoStopAdsButton"
+#define RemoveVideoReportButton @"YouModRemoveVideoReportButton"
 #define AutoFeedMute @"YouModAutoFeedMute"
 // PiP (PiP.x)
 #define EnablePiP @"YouModEnablePiP"
 #define PiPButtonOnly @"YouModPiPButtonOnly"
 #define DisablePipMiniplayer @"YouModDisablesPipMiniplayer"
 #define NonBackgroundPip @"YouModNonBackgroundablePip"
+#define PiPCaptions @"YouModPiPCaptions"
 // Shorts
 #define HideShortsTopbar @"YouModHideShortsTopbar"
 #define HideShortsSubbar @"YouModHideShortsSubbar"
@@ -422,6 +434,7 @@
 #define RemoveShortsRemixButton @"YouModRemoveShortsRemixButton"
 #define RemoveShortsSoundMetadataButton @"YouModRemoveShortsSoundMetadataButton"
 #define RemoveShortsSubButton @"YouModRemoveShortsSubButton"
+#define RemoveShortsJoinButton @"YouModRemoveShortsJoinButton"
 #define RemoveShortsCenterLensButton @"YouModRemoveShortsCenterLensButton"
 #define RemoveShortsPausedSubButton @"YouModRemoveShortsPausedSubButton"
 #define RemoveShortsPausedLiveButton @"YouModRemoveShortsPausedLiveButton"
@@ -483,7 +496,9 @@
 #define RemoveClearScreenOption @"YouModRemoveClearScreenOption"
 #define RemoveAddToLastQueueOption @"YouModRemoveAddToLastQueueOption"
 #define PlayQueueWithoutPremium @"YouModPlayQueueWithoutPremium"
-#define YouModVersion @"DEV"
+#define YouModVersion @"2.1"
+// CI stamps the build id here (e.g. 2026.12.26-2); "DEV" locally falls back to the tweak build date.
+#define YouModBuildID @"DEV"
 #define YouModCommit @"dev"
 // SponsorBlock
 #define SBEnabled @"YouModSBEnabled"
@@ -586,6 +601,9 @@ typedef NS_ENUM(NSUInteger, GestureSection) {
 
 @interface YMLibraryPlayerPiPDelegate : NSObject <AVPlayerViewControllerDelegate>
 + (instancetype)sharedDelegate;
+- (void)playerViewControllerDidStartPictureInPicture:(AVPlayerViewController *)playerViewController;
+- (void)playerViewControllerDidStopPictureInPicture:(AVPlayerViewController *)playerViewController;
+- (void)playerViewController:(AVPlayerViewController *)playerViewController failedToStartPictureInPictureWithError:(NSError *)error;
 @end
 
 @interface YMLibraryRefreshControl : UIView
@@ -925,6 +943,9 @@ extern NSUInteger YMDownloadQueueCount(void);
 extern void YMDownloadQueuePresent(UIViewController *presenter);
 extern NSUInteger YMPlayQueueCount(void);
 extern void YMPlayQueuePresent(UIViewController *presenter);
+
+// YES while the library's AVPlayerViewController (the non-YouTube player) owns PiP.
+extern BOOL YMLibraryPlayerPiPIsActive(void);
 
 extern NSString *YouModTitleForPlayer(YTPlayerViewController *player);
 extern NSString *YouModAuthorForPlayer(YTPlayerViewController *player);

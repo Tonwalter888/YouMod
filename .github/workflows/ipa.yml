@@ -146,10 +146,10 @@ jobs:
             exit 1
           fi
 
-      - name: Install cyan
+      - name: Install Celadon
         run: |
-          pipx install https://github.com/asdfzxcvbn/pyzule-rw/archive/main.zip
-          pipx inject cyan Pillow
+          pipx install https://github.com/ZomkaDEV/celadon/archive/refs/heads/main.zip
+          pipx inject celadon Pillow
 
       - name: Checkout YouMod
         uses: actions/checkout@v7
@@ -193,8 +193,9 @@ jobs:
           [ "${{ inputs.volboost }}" = true ] && rel irum0320/VolumeBoostYT '*_iphoneos-arm64.deb' volboostyt.deb
           [ "${{ inputs.minimalnav }}" = true ] && rel TributeOne/MinimalNav '*-rootless.deb' minimalnav.deb
           [ "${{ inputs.iosgridview }}" = true ] && rel TributeOne/IOSGridView '*-rootless.deb' iosgridview.deb
-          gh release download nightly --repo "${{ github.repository }}" --pattern '*_iphoneos-arm64.deb' --output youmod.deb
+          gh release download --repo "Tonwalter888/YouMod" --pattern '*_iphoneos-arm64.deb' --output youmod.deb
           echo "YOUMOD_VERSION=$(dpkg-deb -f youmod.deb Version)" >> $GITHUB_ENV
+          echo "YOUMOD_PRODUCT_VERSION=$(dpkg-deb -f youmod.deb X-YouMod-Product-Version 2>/dev/null || echo unknown)" >> $GITHUB_ENV
           ls -l ${{ github.workspace }}/*.deb
 
       - name: Inject Tweaks Into IPA
@@ -203,7 +204,7 @@ jobs:
           if [ -f custom_icon.png ]; then
             icon_arg="-k custom_icon.png"
           fi
-          cyan -i youtube.ipa -o stage.ipa -uwef *.deb -n "${{ inputs.display_name }}" -b ${{ inputs.bundle_id }} $icon_arg
+          celadon -i youtube.ipa -o stage.ipa -uwef *.deb -n "${{ inputs.display_name }}" -b ${{ inputs.bundle_id }} $icon_arg
           
       - name: Check Mach-O header room (compact if needed)
         run: |
@@ -225,7 +226,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: youmod-ipa${{ github.run_number }}
-          name: YouMod_${{ env.YT_VERSION }}_v${{ env.YOUMOD_VERSION }} (${{ github.run_number }}) 
+          name: v${{ env.YOUMOD_PRODUCT_VERSION }} (${{ env.YOUMOD_VERSION }})
           files: YouMod_${{ env.YT_VERSION }}_v${{ env.YOUMOD_VERSION }}.ipa
           draft: true
 

@@ -76,15 +76,18 @@ jobs:
           tags=$(git ls-remote --tags --refs "https://github.com/${{ github.repository }}" "v$today-*")
           last=$(echo "$tags" | sed -n 's/.*-\([0-9]*\)$/\1/p' | sort -n | tail -1)
           echo "VERSION=$today-$((${last:-0} + 1))" >> $GITHUB_ENV
+          # Product version (e.g. 2.1), kept in control before the build id is stamped in.
+          echo "PRODUCT_VERSION=$(grep -m1 '^Version:' YouMod/control | cut -d' ' -f2)" >> $GITHUB_ENV
 
       - name: Stamp version
         run: |
           cd YouMod
           export SHA=$(git rev-parse HEAD)
           perl -pi -e 's/^Version:.*/Version: $ENV{VERSION}/' control
-          perl -pi -e 's/(#define YouModVersion @")[^"]*/$1$ENV{VERSION}/; s/(#define YouModCommit @")[^"]*/$1$ENV{SHA}/' Files/Headers.h
-          grep '^Version:' control
-          grep 'define YouMod\(Version\|Commit\)' Files/Headers.h
+          echo "X-YouMod-Product-Version: $PRODUCT_VERSION" >> control
+          perl -pi -e 's/(#define YouModBuildID @")[^"]*/$1$ENV{VERSION}/; s/(#define YouModCommit @")[^"]*/$1$ENV{SHA}/' Files/Headers.h
+          grep -E '^(Version|X-YouMod-Product-Version):' control
+          grep 'define YouMod\(BuildID\|Version\|Commit\)' Files/Headers.h
 
       - name: Build YouMod
         run: |
@@ -118,21 +121,14 @@ jobs:
           if-no-files-found: error
           overwrite: true
 
-      - name: Update rolling release
+      - name: Publish versioned release
         run: |
           REPO=${{ github.repository }}
           SHA=$(git -C YouMod rev-parse HEAD)
-          gh api -X POST "repos/$REPO/git/refs" -f ref="refs/tags/v$VERSION" -f sha="$SHA"
-          if gh release view nightly --repo "$REPO" >/dev/null 2>&1; then
-            gh api -X PATCH "repos/$REPO/git/refs/tags/nightly" -f sha="$SHA" -F force=true
-          else
-            gh release create nightly --repo "$REPO" --target "$SHA" \
-              --title "Latest build" --notes "-"
-          fi
-          for a in $(gh release view nightly --repo "$REPO" --json assets -q '.assets[].name'); do
-            gh release delete-asset nightly "$a" --repo "$REPO" -y
-          done
-          gh release upload nightly --repo "$REPO" ./*.deb
+          TAG="v$VERSION"
+          gh release create "$TAG" --repo "$REPO" --target "$SHA" \
+            --title "v$PRODUCT_VERSION ($VERSION)" --notes "-"
+          gh release upload "$TAG" --repo "$REPO" ./*.deb
           NOTES=$(printf '%s\n' \
             '# Add our repository to your package manager!' \
             "[![Add repository to Sileo](https://img.shields.io/badge/Add%20repository%20to-Sileo-turquoise)](https://tonwalter888.github.io/youmod-repo/sileo.html) [![Add repository to Zebra](https://img.shields.io/badge/Add%20repository%20to-Zebra-white)](https://tonwalter888.github.io/youmod-repo/zebra.html)" \
@@ -142,7 +138,7 @@ jobs:
             '<!--' \
             "Build ${{ github.run_number }} - ${SHA::7} - $(git -C YouMod log -1 --pretty=%s)" \
             '-->')
-          gh release edit nightly --repo "$REPO" --prerelease=false --notes "$NOTES"
+          gh release edit "$TAG" --repo "$REPO" --prerelease=false --title "v$PRODUCT_VERSION ($VERSION)" --notes "$NOTES"
 
       - name: Build APT repo
         run: |

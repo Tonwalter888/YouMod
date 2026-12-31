@@ -15,6 +15,7 @@
 - (YTSingleVideo *)singleVideo;
 - (YTSingleVideo *)videoData;
 - (NSArray <MLFormat *> *)selectableVideoFormats;
+- (MLFormat *)selectedVideoFormat;
 - (BOOL)isMuted;
 - (void)setMuted:(BOOL)muted;
 - (void)reloadPlayerWithContext:(MLPlayerReloadContext *)context;
