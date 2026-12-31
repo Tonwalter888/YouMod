@@ -121,21 +121,14 @@ jobs:
           if-no-files-found: error
           overwrite: true
 
-      - name: Update rolling release
+      - name: Publish versioned release
         run: |
           REPO=${{ github.repository }}
           SHA=$(git -C YouMod rev-parse HEAD)
-          gh api -X POST "repos/$REPO/git/refs" -f ref="refs/tags/v$VERSION" -f sha="$SHA"
-          if gh release view nightly --repo "$REPO" >/dev/null 2>&1; then
-            gh api -X PATCH "repos/$REPO/git/refs/tags/nightly" -f sha="$SHA" -F force=true
-          else
-            gh release create nightly --repo "$REPO" --target "$SHA" \
-              --title "v$PRODUCT_VERSION ($VERSION)" --notes "-"
-          fi
-          for a in $(gh release view nightly --repo "$REPO" --json assets -q '.assets[].name'); do
-            gh release delete-asset nightly "$a" --repo "$REPO" -y
-          done
-          gh release upload nightly --repo "$REPO" ./*.deb
+          TAG="v$VERSION"
+          gh release create "$TAG" --repo "$REPO" --target "$SHA" \
+            --title "v$PRODUCT_VERSION ($VERSION)" --notes "-"
+          gh release upload "$TAG" --repo "$REPO" ./*.deb
           NOTES=$(printf '%s\n' \
             '# Add our repository to your package manager!' \
             "[![Add repository to Sileo](https://img.shields.io/badge/Add%20repository%20to-Sileo-turquoise)](https://tonwalter888.github.io/youmod-repo/sileo.html) [![Add repository to Zebra](https://img.shields.io/badge/Add%20repository%20to-Zebra-white)](https://tonwalter888.github.io/youmod-repo/zebra.html)" \
@@ -145,7 +138,7 @@ jobs:
             '<!--' \
             "Build ${{ github.run_number }} - ${SHA::7} - $(git -C YouMod log -1 --pretty=%s)" \
             '-->')
-          gh release edit nightly --repo "$REPO" --prerelease=false --title "v$PRODUCT_VERSION ($VERSION)" --notes "$NOTES"
+          gh release edit "$TAG" --repo "$REPO" --prerelease=false --title "v$PRODUCT_VERSION ($VERSION)" --notes "$NOTES"
 
       - name: Build APT repo
         run: |
