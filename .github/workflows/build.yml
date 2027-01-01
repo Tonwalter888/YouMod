@@ -84,6 +84,7 @@ jobs:
           cd YouMod
           export SHA=$(git rev-parse HEAD)
           perl -pi -e 's/^Version:.*/Version: $ENV{VERSION}/' control
+          [ -z "$(tail -c1 control)" ] || echo >> control
           echo "X-YouMod-Product-Version: $PRODUCT_VERSION" >> control
           perl -pi -e 's/(#define YouModBuildID @")[^"]*/$1$ENV{VERSION}/; s/(#define YouModCommit @")[^"]*/$1$ENV{SHA}/' Files/Headers.h
           grep -E '^(Version|X-YouMod-Product-Version):' control
